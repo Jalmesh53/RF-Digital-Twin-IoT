@@ -1,0 +1,28 @@
+{
+  "scene": "Provisional demonstration room - unmeasured",
+  "room_m": [8, 6, 3],
+  "ceiling": true,
+  "materials": {
+    "walls": ["concrete", 0.15],
+    "floor": ["concrete", 0.18],
+    "ceiling": ["plasterboard", 0.02],
+    "partition": ["concrete", 0.12],
+    "cabinet": ["wood", 0.025]
+  },
+  "partitions": [{"x_m": 4, "door_y_m": [2.5, 3.5], "door_height_m": 2.1, "material": "partition"}],
+  "obstacles": [
+    {"min_m": [1, 4, 0], "size_m": [1.5, 0.5, 2], "material": "cabinet"},
+    {"min_m": [5, 1, 0], "size_m": [0.5, 1.5, 1.8], "material": "cabinet"}
+  ],
+  "tx": {"id": "demo-ap-01", "xyz_m": [1.5, 2, 2.2], "power_dbm": 15, "pattern": "iso", "polarization": "V"},
+  "channel": 6,
+  "rx_height_m": 1.125,
+  "rx_xy_m": [[2.625, 1.125], [6.625, 4.125], [7.125, 1.375]],
+  "weak_dbm": -60,
+  "cell_m": 0.25,
+  "max_depth": 3,
+  "map_samples": 1600000,
+  "path_samples": 40000,
+  "max_paths": 4096,
+  "seed": 41
+}

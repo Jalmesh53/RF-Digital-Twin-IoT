@@ -5,7 +5,7 @@
 | Module 1. Environment Setup & Feasibility | Host checks passed. Physical serial check pending. |
 | Module 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
 | Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
-| Module 4. NVIDIA RF Simulation | Indoor model pending. Free-space feasibility recorded below. |
+| Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
 | Module 5. Experimental Validation & Analysis | Not started |
 | Module 6. Professional Dashboard Development | Not started |
 | Module 7. System Testing & Documentation | Integrated testing pending |
@@ -74,4 +74,15 @@ Implemented [ESP32 station diagnostics](firmware/main/main.c) with three FreeRTO
 - Added FastAPI 0.168.1, Uvicorn 0.58.0 and Pydantic 2.14.4 to the existing Python 3.13 environment with their dependencies. pip check passed. Simulation requirements and the previous feasibility results are unchanged.
 - Implemented UDP echo and validation, bounded live history, device status, manual position and session controls, session-only CSV recording and ten HTTP endpoints. See the [Module 3 guide](docs/module3-backend.md) for schemas and commands.
 - Eight automated tests passed with real loopback UDP and HTTP and temporary CSV directories. Coverage includes rejection, ordering, units, loss, stale recovery, session metadata, storage failures, persistence, concurrent polling, shutdown and port release. No synthetic data was written to data/measured.csv.
-- Pending hardware work includes serial verification, flashing the revised firmware, real LAN echo and telemetry, controlled drop and reconnect checks, and operator-labelled measurements. Indoor simulation has not started.
+- Pending hardware work includes serial verification, flashing the revised firmware, real LAN echo and telemetry, controlled drop and reconnect checks, and operator-labelled measurements. Indoor simulation had not started at this checkpoint.
+
+## Module 4. NVIDIA RF Simulation
+
+### Native CUDA demonstration on 2026-12-17
+
+- Added the configurable [demonstration scene](simulation/scene_config.json), [simulation](simulation/simulate.py), [CUDA tests](simulation/test_simulation.py) and [Module 4 guide](docs/module4-simulation.md). The geometry and AP parameters are provisional.
+- Repeated the 5 m free-space baseline. Simulated and analytical loss both equalled 54.031408 dB. All five automated tests passed in 7.678 s.
+- Run 36817215efec4e27bc113cc80f724a3b generated data/simulated.csv, data/simulation_metadata.json, data/coverage.png and data/paths.png. At 2437 MHz the 32 by 24 grid had 744 valid predictions and 24 masked cells. The range was -51.60 to -25.47 dBm. No cell was below -60 dBm.
+- Raising map samples from 800,000 to 1,600,000 changed the median cell by 0.105 dB and the 95th percentile of absolute differences was 1.369 dB. Maximum change remained 3.098 dB. The fixed-seed repeat agreed within 0.00000126 dB. Three point estimates differed from map cells by at most 0.594 dB.
+- Warm-cache run time was 5.51 s. The highest GPU-wide reading sampled at 200 ms intervals was 157 MiB on the RTX 2050. Brief allocation peaks may be missed.
+- The ESP32-CAM was intentionally left on its other project. No physical data was collected or modified. Actual room dimensions, material properties, AP settings and prediction accuracy remain unverified. Module 5 has not started.
