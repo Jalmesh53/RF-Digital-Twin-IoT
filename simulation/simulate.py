@@ -8,12 +8,18 @@ import json
 from pathlib import Path
 import platform
 import subprocess
+import shutil
 import tempfile
 import time
 from uuid import uuid4
 import xml.etree.ElementTree as ET
 
 import numpy as np
+
+if __package__:
+    from . import residential
+else:
+    import residential
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "scene_config.json"
@@ -34,6 +40,8 @@ def receivers(c):
 
 
 def blocked(c, xyz):
+    if "rooms" in c and not residential.indoor(c, xyz):
+        return True
     x, y, z = xyz
     for wall in c["partitions"]:
         a, b = wall["door_y_m"]
@@ -106,18 +114,21 @@ def surfaces(c):
         faces.setdefault(name, []).append([lo, lo + u, hi, lo + v])
 
     w, h, z = c["room_m"]
-    sheet("floor", [0, 0, 0], [w, h, 0])
-    if c["ceiling"]:
-        sheet("ceiling", [0, 0, z], [w, h, z])
-    for x in (0, w):
-        sheet("walls", [x, 0, 0], [x, h, z])
-    for y in (0, h):
-        sheet("walls", [0, y, 0], [w, y, z])
-    for wall in c["partitions"]:
-        x, (a, b) = wall["x_m"], wall["door_y_m"]
-        sheet(wall["material"], [x, 0, 0], [x, a, z])
-        sheet(wall["material"], [x, b, 0], [x, h, z])
-        sheet(wall["material"], [x, a, wall["door_height_m"]], [x, b, z])
+    if "rooms" in c:
+        residential.add_surfaces(c, sheet)
+    else:
+        sheet("floor", [0, 0, 0], [w, h, 0])
+        if c["ceiling"]:
+            sheet("ceiling", [0, 0, z], [w, h, z])
+        for x in (0, w):
+            sheet("walls", [x, 0, 0], [x, h, z])
+        for y in (0, h):
+            sheet("walls", [0, y, 0], [w, y, z])
+        for wall in c["partitions"]:
+            x, (a, b) = wall["x_m"], wall["door_y_m"]
+            sheet(wall["material"], [x, 0, 0], [x, a, z])
+            sheet(wall["material"], [x, b, 0], [x, h, z])
+            sheet(wall["material"], [x, a, wall["door_height_m"]], [x, b, z])
     for box in c["obstacles"]:
         lo = np.asarray(box["min_m"], float)
         hi = lo + box["size_m"]
@@ -300,6 +311,8 @@ def plots(folder, c, power, lines):
                 for j, ray in reversed(list(enumerate(rays))):
                     ax.plot(*ray[:, :2].T, ".-", color=color, lw=2 if j == 0 else 1,
                             alpha=1 if j == 0 else .55)
+        if "rooms" in c:
+            residential.draw(c, ax)
         for wall in c["partitions"]:
             a, b = wall["door_y_m"]
             ax.vlines([wall["x_m"]]*2, [0, b], [a, h], color="#172234", lw=5)
@@ -311,7 +324,8 @@ def plots(folder, c, power, lines):
             ax.text(*p[:2], str(i+1), ha="center", va="center", weight="bold",
                     bbox=dict(boxstyle="circle", fc="white", ec="#172234"))
         ax.legend(loc="lower center", bbox_to_anchor=(.5, 1), ncol=2, frameon=False)
-        ax.set_title("DEMO ROOM   /   SIMULATED\n" + title, loc="left", pad=32)
+        label = "1BHK   /   APPROXIMATE   /   SIMULATED" if "rooms" in c else "DEMO ROOM   /   SIMULATED"
+        ax.set_title(label + "\n" + title, loc="left", pad=32)
         fig.savefig(folder / ("coverage.png" if coverage else "paths.png"), dpi=150)
         plt.close(fig)
 
@@ -343,9 +357,16 @@ def run(c, folder=DATA):
                 gpu_used_mib=dict(device_index=0, poll_ms=200, samples=len(samples), initial=samples[0] if samples else None,
                                   peak=max(samples, default=None)), runtime_s=time.perf_counter()-start)
     # Publish on the same volume. Only the final metadata replacement commits a run.
-    with tempfile.TemporaryDirectory(dir=folder) as temp:
-        stage = Path(temp)
+    # A private TemporaryDirectory on Windows can leave renamed outputs owner-only.
+    # Use normal project directory inheritance for these published artifacts.
+    stage = folder / (".staging-" + run_id)
+    stage.mkdir()
+    try:
         plots(stage, c, power, lines)
+        extra = []
+        if "rooms" in c:
+            residential.floorplan(c, stage)
+            extra.append("home_floorplan.png")
         save_csv(stage / "simulated.csv", c, run_id, result[0], gain)
         (stage / "simulation_paths.json").write_text(json.dumps(
             dict(simulation_run_id=run_id, paths=paths), allow_nan=False, separators=(",", ":")))
@@ -353,8 +374,10 @@ def run(c, folder=DATA):
                           for name in ("simulated.csv", "simulation_paths.json")}
         meta.update(complete=True, runtime_s=time.perf_counter()-start)
         (stage / "simulation_metadata.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
-        for name in ("coverage.png", "paths.png", *meta["sha256"], "simulation_metadata.json"):
+        for name in ("coverage.png", "paths.png", *extra, *meta["sha256"], "simulation_metadata.json"):
             (stage / name).replace(folder / name)
+    finally:
+        shutil.rmtree(stage)
     print(json.dumps(meta, indent=2))
     return meta
 

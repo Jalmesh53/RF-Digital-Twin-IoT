@@ -6,7 +6,7 @@
 | Module 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
 | Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
 | Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
-| Module 5. Experimental Validation & Analysis | Deferred until physical hardware is available |
+| Module 5. Experimental Validation & Analysis | 5A residential reconstruction complete. 5B physical validation deferred |
 | Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend implemented & built |
 | Module 7. System Testing & Documentation | Integrated testing pending |
 
@@ -108,3 +108,23 @@ Module 5 remains deferred because the ESP32-CAM is unavailable. The [dashboard A
 - Verified live FastAPI (`http://127.0.0.1:8000`) and Vite (`http://localhost:5173`): Vite returned HTTP 200; `/api/simulation/status` returned `ready` (`run_id=47e449a86e8c488490f311ffa4398763`) with 768 cells (24 null), 3 receivers, 101 paths (including 25 mixed reflection+refraction paths), and a 99,099-byte `/api/simulation/export` CSV; `/api/health` returned `running=True`, `udp_port=5005`; and the session lifecycle (`POST /api/session/start`, `POST /api/position`, `POST /api/session/stop`, `GET /api/measurements`) returned 0 rows with no synthetic data written.
 - Refined Overview (contrast, preview height, `Observed GPU Memory Peak`, `Awaiting physical measurements`, valid-cell denominator), RF Coverage (`constrain: 'domain'` fit, high-contrast TX/RX annotation boxes, removed redundant Plotly toolbar buttons, subtle selected-cell outline), and Propagation Analysis (3D camera framing, doorway visibility, selected-ray highlight/dimming, Euclidean path length in metres).
 - Remaining verification: Automated Chrome DevTools browser inspection could not connect (`DevToolsActivePort` not found / remote debugging not enabled), so interactive 1920×1080 and 1366×768 visual checks and console inspection in Chrome remain for manual confirmation; physical ESP32-CAM hardware testing and Module 5 remain pending.
+
+## Module 5A. Residential RF Scene Reconstruction
+
+### Software verification on 2026-12-18
+
+- Added the [first-floor home configuration](simulation/home_scene_config.json) and [reconstruction guide](docs/module5a-home-scene.md). Five rooms retain 37.25 square metres of nominal clear area. Placement, openings, materials and the 15 dBm isotropic AP remain provisional. Channel 4 (2427 MHz) was reported by the user.
+- CUDA run c31c37157f9d4928b55a5f547d203660 took 6.99 s. The 26 by 38 map has 592 valid and 396 masked cells. The predicted range is -63.30 to -24.88 dBm. Six cells were below -60 dBm. The 1.6 to 3.2 million sample comparison changed individual cells by up to 9.86 dB. Fixed-seed repeat difference was below 0.000002 dB.
+- Host firmware assertions and 20 automated backend and simulation tests passed in the regression run (30.545 s for unittest). The original demo and CUDA Friis tests passed. All six simulation routes returned consistent home results on localhost, including 120 paths. Export matched the generated CSV byte for byte.
+- Vite production build passed with a bundle size advisory. Headless Chrome at 1600 by 1000 displayed the residential coverage and 3D paths. The normal Windows account read all six generated outputs after staging was changed to inherit directory access. No NTFS permissions were edited.
+- No hardware was accessed. Physical dimensions, radiated power, sampling-sensitive weak cells and real RSSI remain unverified. Module 5B has not started.
+
+### Module 5A geometry correction on 2026-12-18
+
+- Superseded the 4 m bedroom estimate with an inferred 5.25 m depth (3 + 0.25 + 2 m). Aligned the north and east walls, placed the toilet left of the bathroom and moved the bedroom and kitchen windows to the north and exposed south walls. Clear area is now 40.375 square metres.
+- Shifted the hall and contents east by 1.50 m to preserve router corner offsets. AP coordinates are now (6.10, 0.40, 2.00) m. The inferred kitchen opening is 0.75 m wide. See the [corrected reconstruction](docs/module5a-home-scene.md).
+- CUDA run a5a80d69df394e698edb76a0fee3f494 took 10.05 s on channel 4 at 2427 MHz. The unchanged 6.5 by 9.5 m envelope contains 26 by 38 cells. The bedroom adds 50 centers and the narrower passage removes two. Of 988 cells, 640 have predictions and 348 are masked.
+- Predicted power ranged from -65.08 to -24.88 dBm. Seventeen cells fell below -60 dBm, 15 in the bathroom and two in the toilet. The weakest center was (3.125, 8.125, 1) m.
+- From 1.6 to 3.2 million samples the absolute change was 0.221 dB median, 2.488 dB at the 95th percentile and 7.432 dB maximum. No cells changed availability. Fixed-seed maximum change was below 0.000002 dB. Threshold flags remain sampling-sensitive. The device-wide sampled memory peak was 157 MiB.
+- Firmware host assertions and all 21 regression tests passed (16.740 s for unittest). All six simulation API routes passed a localhost check including byte-identical CSV export. The run contains 43 wall panels and 105 paths with two direct rays, 224 reflections and 43 refractions. Chrome rendered the corrected coverage and 3D geometry. All six files were readable by the normal Windows account.
+- No physical data was collected. Module 5B remains deferred.

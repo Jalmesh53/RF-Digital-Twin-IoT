@@ -171,7 +171,7 @@ def decode(metadata, csv_bytes, path_bytes):
         check(len(v) == len(ray.interactions)+2 and len(ray.interactions) <= c["max_depth"])
         check(v[0] == tx["xyz_m"] and v[-1] == rx[ray.receiver_id-1])
     walls = [[list(p) for p in face] for face in surfaces(c)["walls"]]
-    check(len(walls) == 4)
+    check(len(walls) >= 4 if "rooms" in c else len(walls) == 4)
     return Snapshot(Metadata(simulation_run_id=run, metadata=meta, walls_m=walls, receivers_m=rx),
             Coverage(simulation_run_id=run, grid_yx=[ny, nx], cells=cells), points, paths, csv_bytes)
 

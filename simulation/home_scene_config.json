@@ -1,0 +1,219 @@
+{
+  "scene": "First-floor 1BHK | approximate reconstruction",
+  "floor": 1,
+  "room_m": [6.5, 9.5, 3],
+  "ceiling": true,
+  "materials": {
+    "walls": ["brick", 0.25],
+    "floor": ["concrete", 0.16],
+    "ceiling": ["concrete", 0.16],
+    "door": ["wood", 0.04],
+    "wetdoor": ["wood", 0.03],
+    "glass": ["glass", 0.01],
+    "wood": ["wood", 0.03],
+    "platform": ["concrete", 0.05]
+  },
+  "rooms": [
+    {
+      "name": "Hall",
+      "min_m": [2.75, 0.25],
+      "size_m": [3.5, 3.5],
+      "label_m": [4.95, 2.72]
+    },
+    {
+      "name": "Kitchen/passage",
+      "min_m": [0.5, 4],
+      "size_m": [3, 3],
+      "label_m": [2.35, 6.48]
+    },
+    {
+      "name": "Bedroom",
+      "min_m": [3.75, 4],
+      "size_m": [2.5, 5.25],
+      "label_m": [4.83, 4.47],
+      "depth_source": "Inferred from aligned north exterior walls, not measured"
+    },
+    {
+      "name": "Toilet",
+      "min_m": [0.25, 7.25],
+      "size_m": [1.5, 2],
+      "label_m": [1, 7.8]
+    },
+    {
+      "name": "Bathroom",
+      "min_m": [2, 7.25],
+      "size_m": [1.5, 2],
+      "label_m": [2.75, 7.8]
+    }
+  ],
+  "partitions": [],
+  "openings": [
+    {
+      "name": "Main",
+      "axis": 0,
+      "at_m": 2.625,
+      "start_m": 0.7,
+      "width_m": 0.9,
+      "sill_m": 0,
+      "height_m": 2.1,
+      "material": "door",
+      "state": "closed"
+    },
+    {
+      "name": "Passage",
+      "axis": 1,
+      "at_m": 3.875,
+      "start_m": 2.75,
+      "width_m": 0.75,
+      "sill_m": 0,
+      "height_m": 2.1,
+      "material": null,
+      "state": "open"
+    },
+    {
+      "name": "Bedroom",
+      "axis": 0,
+      "at_m": 3.625,
+      "start_m": 4.35,
+      "width_m": 0.8,
+      "sill_m": 0,
+      "height_m": 2.1,
+      "material": "door",
+      "state": "open"
+    },
+    {
+      "name": "Toilet",
+      "axis": 1,
+      "at_m": 7.125,
+      "start_m": 0.85,
+      "width_m": 0.65,
+      "sill_m": 0,
+      "height_m": 2.1,
+      "material": "wetdoor",
+      "state": "open"
+    },
+    {
+      "name": "Bathroom",
+      "axis": 1,
+      "at_m": 7.125,
+      "start_m": 2.45,
+      "width_m": 0.65,
+      "sill_m": 0,
+      "height_m": 2.1,
+      "material": "wetdoor",
+      "state": "open"
+    },
+    {
+      "name": "Hall",
+      "axis": 1,
+      "at_m": 0.125,
+      "start_m": 3.5,
+      "width_m": 1.5,
+      "sill_m": 0.9,
+      "height_m": 1.2,
+      "material": "glass",
+      "state": "closed"
+    },
+    {
+      "name": "Bedroom",
+      "axis": 1,
+      "at_m": 9.375,
+      "start_m": 4.25,
+      "width_m": 1.5,
+      "sill_m": 0.9,
+      "height_m": 1.2,
+      "material": "glass",
+      "state": "closed"
+    },
+    {
+      "name": "Kitchen",
+      "axis": 1,
+      "at_m": 3.875,
+      "start_m": 1.05,
+      "width_m": 0.9,
+      "sill_m": 1.05,
+      "height_m": 0.9,
+      "material": "glass",
+      "state": "closed"
+    },
+    {
+      "name": "Toilet",
+      "axis": 1,
+      "at_m": 9.375,
+      "start_m": 0.7,
+      "width_m": 0.6,
+      "sill_m": 1.8,
+      "height_m": 0.45,
+      "material": "glass",
+      "state": "closed"
+    },
+    {
+      "name": "Bathroom",
+      "axis": 1,
+      "at_m": 9.375,
+      "start_m": 2.45,
+      "width_m": 0.6,
+      "sill_m": 1.8,
+      "height_m": 0.45,
+      "material": "glass",
+      "state": "closed"
+    }
+  ],
+  "obstacles": [
+    {
+      "name": "Bed",
+      "min_m": [4.25, 5.9, 0],
+      "size_m": [1.8, 2, 0.55],
+      "material": "wood"
+    },
+    {
+      "name": "Cupboard",
+      "min_m": [5.6, 4.15, 0],
+      "size_m": [0.55, 1.5, 2.1],
+      "material": "wood"
+    },
+    {
+      "name": "Platform",
+      "min_m": [0.55, 4.55, 0],
+      "size_m": [0.6, 2, 0.85],
+      "material": "platform"
+    },
+    {
+      "name": "Sofa",
+      "min_m": [3.55, 0.4, 0],
+      "size_m": [2, 0.8, 0.85],
+      "material": "wood"
+    },
+    {
+      "name": "TV unit",
+      "min_m": [4.6, 3.3, 0],
+      "size_m": [1.5, 0.35, 0.5],
+      "material": "wood"
+    }
+  ],
+  "tx": {
+    "id": "home-ch4-v2",
+    "model": "TP-Link TL-WR840N",
+    "standard": "IEEE 802.11n",
+    "xyz_m": [6.1, 0.4, 2],
+    "power_dbm": 15,
+    "pattern": "iso",
+    "polarization": "V"
+  },
+  "channel": 4,
+  "rx_height_m": 1,
+  "rx_xy_m": [
+    [4.125, 2.125],
+    [2.125, 5.625],
+    [4.625, 5.125],
+    [1.125, 8.375],
+    [2.875, 8.375]
+  ],
+  "weak_dbm": -60,
+  "cell_m": 0.25,
+  "max_depth": 3,
+  "map_samples": 3200000,
+  "path_samples": 40000,
+  "max_paths": 4096,
+  "seed": 41
+}

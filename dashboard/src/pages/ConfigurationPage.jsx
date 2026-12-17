@@ -30,7 +30,7 @@ export function ConfigurationPage({ simulation }) {
       <StateBanner
         variant="info"
         title="Read-Only Simulation Configuration & Metadata"
-        message="This page reflects the completed simulation manifest from GET /api/simulation/metadata. Geometry, materials, and AP parameters are provisional demonstration assumptions and have not been calibrated against measured physical hardware."
+        message="This page reflects the completed simulation manifest from GET /api/simulation/metadata. Geometry, materials, and AP parameters are approximate and have not been calibrated against measured physical hardware."
       />
 
       <SimulationGuard status={status} loading={loading} error={error} data={data} onRetry={refresh}>
@@ -38,14 +38,14 @@ export function ConfigurationPage({ simulation }) {
           {/* Scene & Radio Assumptions (Provisional) */}
           <Panel
             title="Scene & Radio Parameters"
-            subtitle="Provisional demonstration assumptions"
+            subtitle="Provisional scene assumptions"
             actions={<StatusBadge status="warn" label="Provisional" />}
           >
             <KvTable
               rows={[
                 ['Scene Name', config?.scene || '—'],
                 [
-                  'Room Dimensions (W × L × H)',
+                  config?.rooms ? 'Map bounds (X, Y, Z)' : 'Room Dimensions (W × L × H)',
                   config?.room_m
                     ? `${config.room_m[0]} × ${config.room_m[1]} × ${config.room_m[2]} m`
                     : '—',
@@ -154,9 +154,12 @@ export function ConfigurationPage({ simulation }) {
             </div>
             <div className={styles.subSection}>
               <div className={styles.subLabel}>
-                Partitions ({config?.partitions?.length ?? 0}) &amp; Obstacles ({config?.obstacles?.length ?? 0}) &amp; Virtual RX ({receivers.length})
+                {config?.rooms ? 'Rooms (' + config.rooms.length + ')' : 'Partitions (' + (config?.partitions?.length ?? 0) + ')'} &amp; Obstacles ({config?.obstacles?.length ?? 0}) &amp; Virtual RX ({receivers.length})
               </div>
               <div className={styles.geomSummary}>
+                {config?.rooms?.map(r => (
+                  <div key={r.name} className="mono">{r.name}: {r.size_m.join(' x ')} m</div>
+                ))}
                 {(config?.partitions || []).map((p, i) => (
                   <div key={i} className="mono">
                     Partition @ x={p.x_m}m · door y=[{p.door_y_m.join(', ')}]m, h={p.door_height_m}m ({p.material})

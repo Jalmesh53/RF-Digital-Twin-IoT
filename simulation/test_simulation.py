@@ -108,5 +108,100 @@ class SimulationTests(unittest.TestCase):
                     self.assertAlmostEqual(float(row["predicted_rx_power_dbm"]), 15-loss)
 
 
+class HomeTests(unittest.TestCase):
+    def setUp(self):
+        self.c = json.loads((sim.HERE / "home_scene_config.json").read_text())
+
+    def test_layout_and_access(self):
+        c = self.c
+        self.assertEqual(sim.validate(c), (38, 26))
+        self.assertEqual(sim.frequency(c), 2427)
+        sizes = [r["size_m"] for r in c["rooms"]]
+        self.assertEqual(sizes, [[3.5,3.5],[3,3],[2.5,5.25],[1.5,2],[1.5,2]])
+        self.assertEqual(sum(x*y for x,y in sizes), 40.375)
+        self.assertEqual(c["tx"]["xyz_m"], [6.1, .4, 2])
+        for p, (_, a, b, _, _) in zip(sim.receivers(c), sim.residential.bounds(c), strict=True):
+            self.assertTrue(np.all(a < p[:2]) and np.all(p[:2] < b))
+        # At ankle height even low furniture blocks walking.
+        free = {(x,y) for x in range(26) for y in range(38)
+                if not sim.blocked(c, [(x+.5)/4, (y+.5)/4, .1])}
+        queue = [free.pop()]
+        while queue:
+            x,y = queue.pop()
+            for p in ((x-1,y), (x+1,y), (x,y-1), (x,y+1)):
+                if p in free:
+                    free.remove(p)
+                    queue.append(p)
+        self.assertFalse(free)
+
+    def test_aligned_exterior_and_windows(self):
+        c = self.c
+        hall, kitchen, bed, toilet, bath = c["rooms"]
+        self.assertEqual([toilet["name"], bath["name"]], ["Toilet", "Bathroom"])
+        self.assertLess(toilet["min_m"][0], bath["min_m"][0])
+        thickness = c["materials"]["walls"][1]
+        self.assertEqual(thickness, .25)
+        self.assertEqual(bed["size_m"][1], kitchen["size_m"][1]+thickness+bath["size_m"][1])
+        edges = {name: high + thickness for name, _, high, _, _ in sim.residential.bounds(c)}
+        for name in ("Bedroom", "Toilet", "Bathroom"):
+            self.assertEqual(edges[name][1], c["room_m"][1])
+        for name in ("Hall", "Bedroom"):
+            self.assertEqual(edges[name][0], c["room_m"][0])
+        windows = {o["name"]: o for o in c["openings"] if o["material"] == "glass"}
+        for name, y in (("Bedroom", 9.375), ("Kitchen", 3.875)):
+            window = windows[name]
+            self.assertEqual((window["axis"], window["at_m"]), (1, y))
+        self.assertLess(windows["Kitchen"]["start_m"] + windows["Kitchen"]["width_m"],
+                        hall["min_m"][0] - thickness)
+        self.assertTrue(sim.blocked(c, [2.125, 2.125, 1]))
+        self.assertFalse(sim.blocked(c, [5.125, 8.625, 1]))
+        self.assertFalse(sim.blocked(c, [3.125, 3.875, 1]))
+
+    def test_cutouts_and_masks(self):
+        c = self.c
+        self.assertTrue(sim.blocked(c, [.625, 2, 1]))
+        self.assertTrue(sim.blocked(c, [5.875, 4.875, 1]))
+        self.assertFalse(sim.blocked(c, [5, 7, 1]))
+        self.assertFalse(sim.blocked(c, [3.625, 4.625, 1]))
+        self.assertTrue(sim.blocked(c, [3.625, 6, 1]))
+        self.assertEqual(len(sim.surfaces(c)["glass"]), 5)
+        for o in c["openings"]:
+            p = np.array(sim.residential.xy(o["axis"], o["at_m"], o["start_m"]+o["width_m"]/2)
+                         + [o["sill_m"]+o["height_m"]/2])
+            hits = [name for name, faces in sim.surfaces(c).items() for face in faces
+                    if np.all(face[0] <= p) and np.all(p <= face[2])]
+            self.assertEqual(hits, [] if o["state"] == "open" else [o["material"]])
+        c["openings"][2]["state"] = "closed"
+        self.assertTrue(sim.blocked(c, [3.625, 4.625, 1]))
+        self.assertEqual(len(sim.surfaces(c)["door"]), 2)
+
+    def test_bad_layouts(self):
+        c = self.c
+        for change in (dict(openings=c["openings"]*2),
+                       dict(openings=c["openings"][2:]),
+                       dict(rooms=c["rooms"] + [c["rooms"][0] | {"name":"duplicate"}]),
+                       dict(rx_xy_m=[[.625, .625]])):
+            with self.assertRaises(ValueError):
+                sim.validate(c | change)
+
+    def test_home_cuda_and_api(self):
+        from backend.simulation_api import snapshot
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with contextlib.redirect_stdout(io.StringIO()):
+                meta = sim.run(self.c, folder)
+            state, data = snapshot(folder)
+            self.assertEqual(state, "ready")
+            self.assertEqual(len(data.points.points), 5)
+            self.assertEqual(len(data.coverage.cells), 988)
+            self.assertEqual(meta["results"]["masked"], 348)
+            self.assertTrue((folder/"home_floorplan.png").read_bytes().startswith(b"\x89PNG"))
+            self.assertEqual(data.csv_bytes, (folder/"simulated.csv").read_bytes())
+            for cell in data.coverage.cells:
+                if sim.blocked(self.c, [cell.x_m, cell.y_m, cell.z_m]):
+                    self.assertIsNone(cell.predicted_rx_power_dbm)
+            self.assertFalse((folder/"measured.csv").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

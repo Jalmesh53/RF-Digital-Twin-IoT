@@ -83,6 +83,10 @@ export function useSimulationData() {
         throw Object.assign(new Error('Run ID mismatch across simulation endpoints'), { status: 409 });
       }
 
+      // Reuse the solver's cut wall panels in every plan and 3D view.
+      if (metadata.metadata.config.rooms) {
+        metadata.metadata.config.wallPanels = metadata.walls_m;
+      }
       const bundle = { metadata, coverage, points, paths };
       cacheRef.current.set(runId, bundle);
       activeRunIdRef.current = runId;

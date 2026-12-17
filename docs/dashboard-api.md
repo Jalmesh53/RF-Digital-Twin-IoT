@@ -1,6 +1,6 @@
 # Dashboard API contract
 
-Module 6 Part A provides HTTP polling for the future Antigravity frontend. The API keeps simulated predictions, live device reports and recorded measurements separate. Module 5 is deferred. No endpoint supplies physical validation metrics.
+Module 6 Part A provides HTTP polling for the future Antigravity frontend. The API keeps simulated predictions, live device reports and recorded measurements separate. Module 5A adds the approximate residential scene. Physical comparison remains deferred. No endpoint supplies physical validation metrics.
 
 ## Start and connect
 
@@ -25,7 +25,7 @@ All simulation JSON responses include source (always "simulation"), simulation_r
 | GET route | Additional response fields or download |
 | --- | --- |
 | /api/simulation/status | state is ready, missing, incomplete, invalid or unreadable. Always HTTP 200 for these states. No query parameters. |
-| /api/simulation/metadata | metadata holds the original run manifest. walls_m contains four perimeter quads, each with four XYZ vertices. receivers_m lists XYZ positions in receiver ID order. |
+| /api/simulation/metadata | metadata holds the original run manifest. walls_m contains four perimeter quads for the demo or a variable number of brick panels for the residential layout. Each has four XYZ vertices. receivers_m lists XYZ positions in receiver ID order. |
 | /api/simulation/coverage | grid_yx is [row count, column count]. cells is the full flat array of Cell objects, X increasing fastest, starting from minimum Y. |
 | /api/simulation/points | points is an array of Point objects in receiver order. |
 | /api/simulation/paths | paths is an array of Ray objects grouped by receiver, strongest first within each group. Includes all valid rays. |
@@ -36,7 +36,8 @@ All simulation JSON responses include source (always "simulation"), simulation_r
 All XYZ arrays use metres from the lower-left floor corner. X increases right and Y increases up in plan view. Z increases vertically. Do not invert Y when plotting a heatmap. Use the same aspect ratio for both horizontal axes.
 
 - metadata.config contains scene (demo label), room_m [width, length, height], ceiling (boolean), materials mapping each surface name to [ITU type, thickness in metres], partitions and obstacles. The floor is at zero and the optional ceiling is at room height.
-- Each partition spans the room at x_m. Cut out the opening between the two door_y_m values from floor to door_height_m. Each obstacle has min_m and size_m XYZ arrays. Both include material keys into materials.
+- For [residential scenes](module5a-home-scene.md), room_m is the map envelope. Draw walls_m instead of an outer rectangle. rooms supplies name, min_m, size_m and optional label_m in XY. openings uses axis (0 fixes X, 1 fixes Y), at_m, start_m, width_m, sill_m, height_m, material and state. Render these in the cutouts. The legacy partitions list is empty.
+- Each demo partition spans the room at x_m. Cut out the opening between the two door_y_m values from floor to door_height_m. Each obstacle has min_m and size_m XYZ arrays. Both include material keys into materials.
 - config.tx contains id, xyz_m, power_dbm, pattern and polarization. config.channel, rx_height_m, rx_xy_m, cell_m, weak_dbm, map_samples, path_samples, max_paths, max_depth and seed define radio and solver settings.
 - metadata includes frequency_mhz, started_utc, runtime_s, variant, versions, python, material_model, rx, options, synthetic_array, repeat_tolerance_db, map_samples_per_tx, gpu_used_mib, complete and sha256 plus the run ID and source. results contains grid_yx, valid, masked, weak, range_dbm, map_seconds, path_seconds, sampling_change, fixed_seed_change and points. Sampling and repeat differences describe numerical behavior only.
 

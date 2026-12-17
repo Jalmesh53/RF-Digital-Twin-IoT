@@ -31,13 +31,34 @@ export function buildCoverageMatrix(coverage, field = 'predicted_rx_power_dbm') 
   return { x, y, z };
 }
 
+function openingFrame(o) {
+  const point = (along, z) => o.axis === 0 ? [o.at_m, along, z] : [along, o.at_m, z];
+  const a = o.start_m, b = a + o.width_m;
+  const z = o.sill_m, top = z + o.height_m;
+  return [point(a, z), point(b, z), point(b, top), point(a, top)];
+}
+
+function openingColor(o) {
+  return o.material === 'glass' ? '#38bdf8' : o.state === 'open' ? '#76b900' : '#fb923c';
+}
+
 export function buildPlanShapes(config) {
   if (!config) return [];
   const [w, h] = config.room_m;
   const shapes = [];
 
-  // Room outer boundary
-  shapes.push({
+  if (config.rooms) {
+    const line = ([x0, y0], [x1, y1], color, width, dash = 'solid') =>
+      shapes.push({ type: 'line', x0, y0, x1, y1, line: { color, width, dash }, layer: 'above' });
+    for (const [a, , b] of config.wallPanels) {
+      // Partial-height brick panels are sills and lintels.
+      if (a[2] === 0 && b[2] === config.room_m[2]) line(a, b, '#e6ebf2', 3);
+    }
+    for (const o of config.openings) {
+      const [a, b] = openingFrame(o);
+      line(a, b, openingColor(o), 2, o.state === 'open' ? 'dot' : 'solid');
+    }
+  } else shapes.push({
     type: 'rect',
     x0: 0,
     y0: 0,
@@ -188,89 +209,105 @@ export function build3DRoomTraces(config) {
   const [w, h, z] = config.room_m;
   const traces = [];
 
-  // Room wireframe
-  const roomEdges = [
-    // floor
-    [0, w, w, 0, 0], [0, 0, h, h, 0], [0, 0, 0, 0, 0],
-  ];
-  const vx = [
-    0, w, w, 0, 0, null,
-    0, w, w, 0, 0, null,
-    0, 0, null, w, w, null, w, w, null, 0, 0,
-  ];
-  const vy = [
-    0, 0, h, h, 0, null,
-    0, 0, h, h, 0, null,
-    0, 0, null, 0, 0, null, h, h, null, h, h,
-  ];
-  const vz = [
-    0, 0, 0, 0, 0, null,
-    z, z, z, z, z, null,
-    0, z, null, 0, z, null, 0, z, null, 0, z,
-  ];
-  traces.push({
-    type: 'scatter3d',
-    mode: 'lines',
-    name: 'Room Bounds',
-    x: vx,
-    y: vy,
-    z: vz,
-    line: { color: '#6b778d', width: 2 },
-    hoverinfo: 'skip',
-    showlegend: true,
-  });
+  if (config.rooms) {
+    const frames = (name, quads, color) => {
+      const points = quads.flatMap(q => [...q, q[0], null]);
+      const axis = i => points.map(p => p ? p[i] : null);
+      traces.push({ type: 'scatter3d', mode: 'lines', name, x: axis(0), y: axis(1),
+        z: axis(2), line: { color, width: 3 }, hoverinfo: 'skip' });
+    };
+    frames('Brick', config.wallPanels, '#9aa6b8');
+    for (const o of config.openings) {
+      frames(o.name + (o.material === 'glass' ? ' window' : ' ' + o.state),
+             [openingFrame(o)], openingColor(o));
+      traces.at(-1).showlegend = false;
+    }
+  } else {
+    // Room wireframe
+    const roomEdges = [
+      // floor
+      [0, w, w, 0, 0], [0, 0, h, h, 0], [0, 0, 0, 0, 0],
+    ];
+    const vx = [
+      0, w, w, 0, 0, null,
+      0, w, w, 0, 0, null,
+      0, 0, null, w, w, null, w, w, null, 0, 0,
+    ];
+    const vy = [
+      0, 0, h, h, 0, null,
+      0, 0, h, h, 0, null,
+      0, 0, null, 0, 0, null, h, h, null, h, h,
+    ];
+    const vz = [
+      0, 0, 0, 0, 0, null,
+      z, z, z, z, z, null,
+      0, z, null, 0, z, null, 0, z, null, 0, z,
+    ];
+    traces.push({
+      type: 'scatter3d',
+      mode: 'lines',
+      name: 'Room Bounds',
+      x: vx,
+      y: vy,
+      z: vz,
+      line: { color: '#6b778d', width: 2 },
+      hoverinfo: 'skip',
+      showlegend: true,
+    });
 
-  // Partitions with door cutout
-  const px = [];
-  const py = [];
-  const pz = [];
-  const dx = [];
-  const dy = [];
-  const dz = [];
-  for (const part of config.partitions || []) {
-    const x = part.x_m;
-    const [d0, d1] = part.door_y_m;
-    const dh = part.door_height_m;
-    // Left segment [0..d0] x [0..z]
-    px.push(x, x, x, x, x, null);
-    py.push(0, d0, d0, 0, 0, null);
-    pz.push(0, 0, z, z, 0, null);
-    // Right segment [d1..h] x [0..z]
-    px.push(x, x, x, x, x, null);
-    py.push(d1, h, h, d1, d1, null);
-    pz.push(0, 0, z, z, 0, null);
-    // Lintel above door [d0..d1] x [dh..z]
-    px.push(x, x, x, x, x, null);
-    py.push(d0, d1, d1, d0, d0, null);
-    pz.push(dh, dh, z, z, dh, null);
-    // Doorway opening frame
-    dx.push(x, x, x, x, null);
-    dy.push(d0, d0, d1, d1, null);
-    dz.push(0, dh, dh, 0, null);
-  }
-  if (px.length > 0) {
-    traces.push({
-      type: 'scatter3d',
-      mode: 'lines',
-      name: 'Partition',
-      x: px,
-      y: py,
-      z: pz,
-      line: { color: '#9aa6b8', width: 2.5 },
-      hoverinfo: 'skip',
-    });
-  }
-  if (dx.length > 0) {
-    traces.push({
-      type: 'scatter3d',
-      mode: 'lines',
-      name: 'Doorway',
-      x: dx,
-      y: dy,
-      z: dz,
-      line: { color: '#76b900', width: 2, dash: 'dot' },
-      hoverinfo: 'skip',
-    });
+    // Partitions with door cutout
+    const px = [];
+    const py = [];
+    const pz = [];
+    const dx = [];
+    const dy = [];
+    const dz = [];
+    for (const part of config.partitions || []) {
+      const x = part.x_m;
+      const [d0, d1] = part.door_y_m;
+      const dh = part.door_height_m;
+      // Left segment [0..d0] x [0..z]
+      px.push(x, x, x, x, x, null);
+      py.push(0, d0, d0, 0, 0, null);
+      pz.push(0, 0, z, z, 0, null);
+      // Right segment [d1..h] x [0..z]
+      px.push(x, x, x, x, x, null);
+      py.push(d1, h, h, d1, d1, null);
+      pz.push(0, 0, z, z, 0, null);
+      // Lintel above door [d0..d1] x [dh..z]
+      px.push(x, x, x, x, x, null);
+      py.push(d0, d1, d1, d0, d0, null);
+      pz.push(dh, dh, z, z, dh, null);
+      // Doorway opening frame
+      dx.push(x, x, x, x, null);
+      dy.push(d0, d0, d1, d1, null);
+      dz.push(0, dh, dh, 0, null);
+    }
+    if (px.length > 0) {
+      traces.push({
+        type: 'scatter3d',
+        mode: 'lines',
+        name: 'Partition',
+        x: px,
+        y: py,
+        z: pz,
+        line: { color: '#9aa6b8', width: 2.5 },
+        hoverinfo: 'skip',
+      });
+    }
+    if (dx.length > 0) {
+      traces.push({
+        type: 'scatter3d',
+        mode: 'lines',
+        name: 'Doorway',
+        x: dx,
+        y: dy,
+        z: dz,
+        line: { color: '#76b900', width: 2, dash: 'dot' },
+        hoverinfo: 'skip',
+      });
+    }
+
   }
 
   // Obstacles as wireframes

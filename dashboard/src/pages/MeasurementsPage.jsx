@@ -172,9 +172,12 @@ export function MeasurementsPage({ simulation, telemetry }) {
     // Clickable invisible grid so clicking anywhere on the floor plan works
     const gx = [];
     const gy = [];
-    const step = 0.25;
+    const step = config?.cell_m || 0.25;
+    const indoor = config?.rooms && new Set(simData.coverage.cells
+      .filter(c => c.predicted_rx_power_dbm != null).map(c => [c.x_m, c.y_m].join(',')));
     for (let x = step / 2; x < w; x += step) {
       for (let y = step / 2; y < h; y += step) {
+        if (indoor && !indoor.has([x, y].join(','))) continue;
         gx.push(x);
         gy.push(y);
       }
@@ -267,7 +270,7 @@ export function MeasurementsPage({ simulation, telemetry }) {
         },
       },
     };
-  }, [config, receivers, posX, posY, session]);
+  }, [config, receivers, posX, posY, session, simData]);
 
   return (
     <div className={styles.page}>
