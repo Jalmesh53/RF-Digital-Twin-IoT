@@ -1,4 +1,4 @@
-# Module 4. NVIDIA RF Simulation
+﻿# Module 4. NVIDIA RF Simulation
 
 This is a provisional 2.4 GHz Wi-Fi demonstration. The room, materials, access point and receiver locations are assumptions. No ESP32 observations or specifications from an actual router were used.
 
@@ -15,7 +15,7 @@ $env:MPLCONFIGDIR = Join-Path (Get-Location).Path '.tools\temp\matplotlib'
 & $py -m unittest -v simulation.test_simulation
 ```
 
-The configuration argument is optional. To try another layout, copy [the demo configuration](../simulation/scene_config.json), edit the copy and pass its path with --config. Keep the original for the regression suite. Each run replaces four local files under data. Archive them together before rerunning if needed. Tests use a temporary output directory. No command reads or writes measured.csv.
+The configuration argument is optional. To try another layout, copy [the demo configuration](../simulation/scene_config.json), edit the copy and pass its path with --config. Keep the original for the regression suite. Each run replaces five local files under data. Archive them together before rerunning if needed. Tests use a temporary output directory. No command reads or writes measured.csv.
 
 ## Geometry and radio assumptions
 
@@ -41,6 +41,7 @@ PathSolver uses 40,000 samples per source, a 4,096 path cap and explicit single 
 | data/simulated.csv | One row per cell in Y then X order, including unavailable locations |
 | data/simulation_metadata.json | Run ID, UTC start, configuration, versions, solver options, timing, memory observations, repeatability, sampling differences and point comparisons |
 | data/coverage.png | Predicted dBm, AP star, numbered receivers, hatched obstacles, partition and weak-cell markers |
+| data/simulation_paths.json | All valid solver rays, vertices and interactions for the [dashboard API](dashboard-api.md). Metadata is published last with SHA-256 hashes of this file and simulated.csv. |
 | data/paths.png | Plan projection of up to five strongest valid rays per receiver. Dots mark interactions and thicker lines show the strongest ray. Floor and ceiling bounces can overlap in projection. |
 
 CSV fields x_m, y_m, z_m and frequency_mhz match [backend units](module3-backend.md). The fields tx_config_id and simulation_run_id identify the assumptions and run. For positive finite linear power gain G, path_gain_db = 10 log10(G), path_loss_db = -path_gain_db and predicted_rx_power_dbm = tx power in dBm + path_gain_db. The weak flag is true strictly below weak_dbm. Nonpositive or nonfinite gains, obstructed cell centers inside geometry and coincident AP centers leave all three RF fields and weak empty. Valid zero dB is retained. Predicted power is distinct from device-reported rssi_dbm.

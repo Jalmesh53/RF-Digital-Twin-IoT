@@ -21,6 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
+from backend.simulation_api import router as simulation_router
+
 PROBE = struct.Struct("!4sII")
 FILE = Path(__file__).resolve().parents[1] / "data" / "measured.csv"
 Device = Annotated[str, Field(pattern=r"^[0-9a-f]{12}$")]
@@ -263,10 +265,11 @@ class Collector:
 def create_app(path=FILE, host="0.0.0.0", port=5005, timeout=5.0):
     service = Collector(path, host, port, timeout)
     api = FastAPI(title="RF telemetry", lifespan=service.lifespan)
+    api.include_router(simulation_router(path.parent))
     api.state.collector = service
     api.add_middleware(CORSMiddleware,
                        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-                       allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                       expose_headers=["X-Simulation-Run-ID"], allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
     @api.get("/api/health")
     def health() -> dict[str, int | bool]:

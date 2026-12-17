@@ -86,6 +86,103 @@ class Backend(unittest.TestCase):
         self.udp.sendto(raw, self.service.address)
         self.assertEqual(self.udp.recvfrom(1024), (raw, self.service.address))
 
+    def simulation_files(self):
+        from hashlib import sha256
+        from backend.simulation_api import Cell
+
+        folder = self.path.parent
+        c = dict(scene="test", room_m=[2, 1, 3], cell_m=1, channel=6, max_depth=3, seed=41,
+                 map_samples=10, path_samples=10, max_paths=10, rx_height_m=1,
+                 weak_dbm=-60, rx_xy_m=[[.5, .5]], ceiling=False, partitions=[],
+                 materials={"walls": ["wood", .1], "floor": ["concrete", .1]},
+                 obstacles=[], tx=dict(id="test", xyz_m=[1, .5, 2], pattern="iso",
+                                       polarization="V", power_dbm=10))
+        run = "a"*32
+        point = dict(receiver_id=1, xyz_m=[.5, .5, 1], paths=1, point_dbm=-39,
+                     map_dbm=-40, delta_db=1, cell_xyz_m=[.5, .5, 1])
+        ray = dict(receiver_id=1, vertices_m=[c["tx"]["xyz_m"], point["xyz_m"]],
+                   interactions=[], delay_ns=3.73, path_gain_db=-49)
+        with (folder / "simulated.csv").open("w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(Cell.model_fields)
+            writer.writerow([.5, .5, 1, 2437, -40, -50, 50, "test", run, False])
+            writer.writerow([1.5, .5, 1, 2437, None, None, None, "test", run, None])
+        (folder / "simulation_paths.json").write_text(json.dumps(dict(simulation_run_id=run, paths=[ray])))
+        meta = dict(simulation_run_id=run, config=c, complete=True, source="simulation",
+                    runtime_s=1, started_utc="2026-12-17T00:00:00Z", frequency_mhz=2437,
+                    variant="cuda_ad_mono_polarized", options={}, rx="iso", material_model="test",
+                    versions={"sionna-rt": "2.2.1"},
+                    results=dict(grid_yx=[1, 2], valid=1, weak=0, range_dbm=[-40, -40], points=[point]))
+        meta["sha256"] = {n: sha256((folder/n).read_bytes()).hexdigest()
+                          for n in ("simulated.csv", "simulation_paths.json")}
+        (folder / "simulation_metadata.json").write_text(json.dumps(meta))
+        return meta
+
+    def test_simulation_routes(self):
+        meta = self.simulation_files()
+        run = meta["simulation_run_id"]
+        self.assertEqual(self.api("simulation/status")["state"], "ready")
+        for endpoint in ("metadata", "coverage", "points", "paths"):
+            result = self.api(f"simulation/{endpoint}?run_id={run}")
+            self.assertEqual(result["simulation_run_id"], run)
+            self.assertEqual(result["source"], "simulation")
+            self.assertIsNone(result["validation_metrics"])
+        info = self.api("simulation/metadata")
+        self.assertEqual(len(info["walls_m"]), 4)
+        self.assertEqual(info["receivers_m"], [[.5, .5, 1]])
+        cells = self.api("simulation/coverage")["cells"]
+        self.assertEqual(cells[0]["predicted_rx_power_dbm"], -40)
+        self.assertIs(cells[0]["weak"], False)
+        self.assertIsNone(cells[1]["predicted_rx_power_dbm"])
+        self.assertIsNone(cells[1]["weak"])
+        self.assertEqual(self.api("simulation/points")["points"], meta["results"]["points"])
+        ray = self.api("simulation/paths")["paths"][0]
+        self.assertEqual(ray["vertices_m"][0], meta["config"]["tx"]["xyz_m"])
+        self.assertEqual(ray["interactions"], [])
+        self.assertEqual(self.api("simulation/export").encode(), (self.path.parent / "simulated.csv").read_bytes())
+        self.api("simulation/coverage?run_id=" + "b"*32, status=409)
+        self.api("simulation/paths?run_id=bad", status=422)
+        self.api("simulation/coverage", {}, 405)
+        self.assertEqual(self.api("devices"), [])
+        self.assertEqual(self.api("measurements"), [])
+        self.assertFalse(self.path.exists())
+
+    def test_simulation_unavailable(self):
+        for state, code in (("missing", 404), ("incomplete", 503), ("invalid", 503)):
+            if state == "incomplete":
+                (self.path.parent / "simulated.csv").write_text("partial")
+            if state == "invalid":
+                self.simulation_files()
+                (self.path.parent / "simulation_metadata.json").write_text("{")
+            status = self.api("simulation/status")
+            self.assertEqual(status["state"], state)
+            self.assertIsNone(status["simulation_run_id"])
+            for endpoint in ("metadata", "coverage", "points", "paths", "export"):
+                self.api("simulation/" + endpoint, status=code)
+            self.assertTrue(self.api("health")["running"])
+
+    def test_simulation_integrity(self):
+        from hashlib import sha256
+        folder = self.path.parent
+        for name, transform in [
+            ("simulated.csv", lambda text: text.replace("a"*32, "b"*32)),
+            ("simulated.csv", lambda text: text.replace("-40", "NaN")),
+            ("simulated.csv", lambda text: text.split("1.5,")[0]),
+            ("simulation_paths.json", lambda text: text.replace("a"*32, "b"*32)),
+            ("simulation_paths.json", lambda text: text[:-3]),
+            ("simulation_paths.json", lambda text: text.replace('"interactions": []',
+                                                                 '"interactions": ["refraction"]')),
+        ]:
+            meta = self.simulation_files()
+            self.assertEqual(self.api("simulation/status")["state"], "ready")
+            path = folder / name
+            path.write_text(transform(path.read_text()))
+            self.api("simulation/export", status=503)
+            meta["sha256"][name] = sha256(path.read_bytes()).hexdigest()
+            (folder / "simulation_metadata.json").write_text(json.dumps(meta))
+            self.assertEqual(self.api("simulation/status")["state"], "invalid")
+
+
     def test_probe_and_telemetry(self):
         self.echo(2**32 - 1)
         self.send()

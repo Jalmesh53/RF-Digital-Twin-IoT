@@ -1,6 +1,7 @@
 """Provisional indoor predictions on native Windows CUDA."""
 import argparse
 import csv
+from hashlib import sha256
 from datetime import UTC, datetime
 from importlib.metadata import version
 import json
@@ -21,6 +22,7 @@ VARIANT = "cuda_ad_mono_polarized"
 OPTIONS = dict(los=True, specular_reflection=True, refraction=True,
                diffuse_reflection=False, diffraction=False)
 TOL_DB = 0.05
+INTERACTIONS = {1: "specular_reflection", 2: "diffuse_reflection", 4: "refraction", 8: "diffraction"}
 
 
 def frequency(c):
@@ -237,23 +239,29 @@ def summarize(c, result):
                  weak=int((power < c["weak_dbm"]).sum()),
                  range_dbm=[float(np.nanmin(power)), float(np.nanmax(power))], points=[])
     lines = []
+    paths = []
     for i, p in enumerate(receivers(c)):
         valid = tau[i, 0, 0, 0] >= 0
         weights = np.abs(a[i, 0, 0, 0]).astype(float)**2
         estimate = db(weights[valid].sum()) + tx["power_dbm"]
         x, y = (np.array(p[:2]) / c["cell_m"]).astype(int)
         indices = np.flatnonzero(valid)
-        strongest = indices[np.argsort(-weights[indices])[:5]]
         rays = []
-        for j in strongest:
+        for j in indices[np.argsort(-weights[indices])]:
             kinds = interactions[:, i, 0, 0, 0, j]
             hits = vertices[:, i, 0, 0, 0, j][kinds != 0]
-            rays.append(np.vstack([tx["xyz_m"], hits, p]))
+            ray = np.vstack([tx["xyz_m"], hits, p])
+            paths.append(dict(receiver_id=i+1, vertices_m=ray.tolist(),
+                              interactions=[INTERACTIONS[int(k)] for k in kinds if k],
+                              delay_ns=float(tau[i, 0, 0, 0, j]) * 1e9,
+                              path_gain_db=value(db(weights[j]))))
+            if len(rays) < 5:
+                rays.append(ray)
         lines.append(rays)
-        stats["points"].append(dict(xyz_m=p, paths=len(indices), point_dbm=value(estimate),
+        stats["points"].append(dict(receiver_id=i+1, xyz_m=p, paths=len(indices), point_dbm=value(estimate),
                                     map_dbm=value(power[y, x]), delta_db=value(estimate-power[y, x]),
                                     cell_xyz_m=grid[y, x].tolist()))
-    return stats, gain, power, lines
+    return stats, gain, power, lines, paths
 
 
 def save_csv(path, c, run_id, grid, gain):
@@ -323,10 +331,8 @@ def run(c, folder=DATA):
             monitor.wait()
         log.seek(0)
         samples = [int(v) for v in log.readlines() if v.strip().isdigit()]
-    stats, gain, power, lines = summarize(c, result)
+    stats, gain, power, lines, paths = summarize(c, result)
     folder.mkdir(parents=True, exist_ok=True)
-    plots(folder, c, power, lines)
-    save_csv(folder / "simulated.csv", c, run_id, result[0], gain)
     meta = dict(map_samples_per_tx=[c["map_samples"] // 2, c["map_samples"], c["map_samples"]],
                 simulation_run_id=run_id, started_utc=stamp, config=c,
                 source="simulation", frequency_mhz=frequency(c), variant=VARIANT,
@@ -336,7 +342,19 @@ def run(c, folder=DATA):
                 python=platform.python_version(), results=stats,
                 gpu_used_mib=dict(device_index=0, poll_ms=200, samples=len(samples), initial=samples[0] if samples else None,
                                   peak=max(samples, default=None)), runtime_s=time.perf_counter()-start)
-    (folder / "simulation_metadata.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
+    # Publish on the same volume. Only the final metadata replacement commits a run.
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        stage = Path(temp)
+        plots(stage, c, power, lines)
+        save_csv(stage / "simulated.csv", c, run_id, result[0], gain)
+        (stage / "simulation_paths.json").write_text(json.dumps(
+            dict(simulation_run_id=run_id, paths=paths), allow_nan=False, separators=(",", ":")))
+        meta["sha256"] = {name: sha256((stage / name).read_bytes()).hexdigest()
+                          for name in ("simulated.csv", "simulation_paths.json")}
+        meta.update(complete=True, runtime_s=time.perf_counter()-start)
+        (stage / "simulation_metadata.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
+        for name in ("coverage.png", "paths.png", *meta["sha256"], "simulation_metadata.json"):
+            (stage / name).replace(folder / name)
     print(json.dumps(meta, indent=2))
     return meta
 

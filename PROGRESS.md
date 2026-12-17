@@ -6,8 +6,8 @@
 | Module 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
 | Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
 | Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
-| Module 5. Experimental Validation & Analysis | Not started |
-| Module 6. Professional Dashboard Development | Not started |
+| Module 5. Experimental Validation & Analysis | Deferred until physical hardware is available |
+| Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend pending |
 | Module 7. System Testing & Documentation | Integrated testing pending |
 
 ## Module 1. Environment Setup & Feasibility
@@ -86,3 +86,14 @@ Implemented [ESP32 station diagnostics](firmware/main/main.c) with three FreeRTO
 - Raising map samples from 800,000 to 1,600,000 changed the median cell by 0.105 dB and the 95th percentile of absolute differences was 1.369 dB. Maximum change remained 3.098 dB. The fixed-seed repeat agreed within 0.00000126 dB. Three point estimates differed from map cells by at most 0.594 dB.
 - Warm-cache run time was 5.51 s. The highest GPU-wide reading sampled at 200 ms intervals was 157 MiB on the RTX 2050. Brief allocation peaks may be missed.
 - The ESP32-CAM was intentionally left on its other project. No physical data was collected or modified. Actual room dimensions, material properties, AP settings and prediction accuracy remain unverified. Module 5 has not started.
+
+## Module 6 Part A. Dashboard Backend Integration
+
+### Verification on 2026-12-17
+
+Module 5 remains deferred because the ESP32-CAM is unavailable. The [dashboard API contract](docs/dashboard-api.md) covers the ten existing routes and six new read-only simulation routes. Part B is reserved for Antigravity.
+
+- Re-ran the provisional CUDA scene to capture all ray vertices and interactions. Run 47e449a86e8c488490f311ffa4398763 took 5.90 s with a sampled GPU-wide peak of 157 MiB. The simulator stages five files and publishes metadata last with the run ID, completion flag and hashes of both API data files.
+- Exercised all six routes over localhost on an isolated copy of this run. Verified four walls, 768 cells including 24 null predictions, three receivers with 57, 30 and 14 paths, two direct rays and 222 specular reflection and 30 refraction events. The exported CSV matched the source byte for byte.
+- Firmware host assertions passed. Eleven backend tests and five simulation tests passed in 14.430 s together, including real CUDA execution and temporary-file API failure cases. The prior LLVM initialization diagnostic remains unchanged.
+- No physical measurements, comparison dataset or validation metrics are available. No frontend implementation or Module 5 work was started.

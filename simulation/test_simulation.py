@@ -65,13 +65,20 @@ class SimulationTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 sim.run(self.c, folder)
             self.assertEqual({p.name for p in folder.iterdir()},
-                             {"simulated.csv", "simulation_metadata.json", "coverage.png", "paths.png"})
+                             {"simulated.csv", "simulation_metadata.json", "coverage.png", "paths.png", "simulation_paths.json"})
             for name in ("coverage.png", "paths.png"):
                 self.assertTrue((folder / name).read_bytes().startswith(b"\x89PNG"))
             meta = json.loads((folder / "simulation_metadata.json").read_text())
             self.assertEqual(meta["config"], self.c)
             self.assertEqual(meta["source"], "simulation")
             self.assertEqual(meta["variant"], sim.VARIANT)
+            from backend.simulation_api import decode, META, CSV, RAYS
+            snapshot = decode(*[(folder / n).read_bytes() for n in (META, CSV, RAYS)])
+            rays = snapshot.paths.paths
+            self.assertEqual(len(rays), sum(p["paths"] for p in meta["results"]["points"]))
+            self.assertTrue(any("refraction" in ray.interactions for ray in rays))
+            self.assertTrue(any("specular_reflection" in ray.interactions for ray in rays))
+            self.assertTrue(any(not ray.interactions for ray in rays))
             r = meta["results"]
             self.assertLessEqual(r["fixed_seed_change"]["max_db"], sim.TOL_DB)
             self.assertEqual(r["fixed_seed_change"]["changed_validity"], 0)

@@ -2,6 +2,8 @@
 
 The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes with the Acer laptop. The laptop stores telemetry in CSV, runs the RF model and serves dashboard requests through FastAPI. See [progress](PROGRESS.md) for recorded evidence. The criteria below define how to verify each module.
 
+**Execution order** Modules 1 through 4 precede Module 6 Part A. Module 5 is deferred until the ESP32-CAM is available for measurements. Module 6 Part B can use the finalized API before physical testing. Keep comparison metrics unavailable until Module 5 supplies them. Complete Module 7 after integration.
+
 ## Module 1. Environment Setup & Feasibility
 
 **Objective** Confirm that the laptop can build an ESP32 image and simulate a known radio link.
@@ -69,6 +71,18 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 **Acceptance criteria** Recompute reported errors from the paired rows, account for missing positions and identify disagreements using the same threshold for both maps.
 
 ## Module 6. Professional Dashboard Development
+
+### Part A. Dashboard backend integration
+
+**Objective** Give the frontend read-only access to consistent Sionna RT results while preserving independent telemetry acquisition.
+
+**Implementation tasks** Export computed rays and interaction types, publish completed simulation files with integrity checks, and expose status, metadata, coverage, points, paths and CSV download through FastAPI.
+
+**Deliverables** Six simulation routes, the [dashboard API contract](docs/dashboard-api.md), and isolated regression tests.
+
+**Acceptance criteria** Verify real CUDA outputs against their run ID and checksums. Reject incomplete and inconsistent files. Preserve nulls, keep validation metrics unavailable and verify existing firmware, telemetry and simulation behavior.
+
+### Part B. React dashboard (Antigravity)
 
 **Objective** Show live connectivity and spatial differences between measurements and predictions.
 
