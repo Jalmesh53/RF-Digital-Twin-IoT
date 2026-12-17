@@ -1,0 +1,7 @@
+/.venv/
+/.tools/
+/optix7cache.db*
+/optix7cache.db*
+__pycache__/
+/data/*
+!/data/.gitkeep

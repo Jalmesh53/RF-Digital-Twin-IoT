@@ -1,0 +1,42 @@
+# Progress
+
+## Day 1 · 2026-12-11
+
+**Validated.** The ESP32 example built and its image passed integrity checks. The 2.4 GHz smoke test passed on native CUDA. LLVM was tested and remains unverified for RF workloads.
+
+### Host inventory
+
+| Check | Observed |
+| --- | --- |
+| Laptop and OS | Acer Aspire A715-79G, Windows 11 26H2 build 26300.10075 |
+| CPU and RAM | Intel Core i5-13420H, 16 GiB physical RAM |
+| NVIDIA | GeForce RTX 2050, 4,096 MiB VRAM, compute capability 8.6, driver 621.01, WDDM |
+| CUDA driver API | `nvidia-smi` reported CUDA UMD 13.5. A CUDA development toolkit was not verified. |
+| Python | Installed CPython 3.13.7 and 3.11.9. Both ran after read access outside the initial sandbox was approved. |
+| Conda | No existing `conda` command or installation in the common locations checked. Micromamba 2.10.0 was downloaded into `.tools` solely to provision local LLVM runtimes. |
+| ESP-IDF | No existing `idf.py`, exported IDF variables, or SDK in the common locations checked. Installed v5.5.6 under `.tools` and verified an ESP32 build. |
+| WSL | Windows reported WSL absent. |
+| Serial | The Windows COM port query returned no ports. Board communication and flashing remain untested. |
+| Other tools | Git 2.52.0.windows.1, Node.js 26.13.0, npm 11.20.0 |
+
+### Simulation and backend results
+
+`.venv` uses Python 3.13.7 with system site packages disabled. Sionna RT 2.2.1, Mitsuba 3.9.1, and Dr.Jit 1.5.0 installed from Windows wheels or platform-independent wheels. `pip check` passed and the dependency snapshot matches the installed packages.
+
+| Native Windows test | Result |
+| --- | --- |
+| CUDA | **PASS**. The smoke test forced `cuda_ad_mono_polarized` and found one path on a 5 m, 2.4 GHz simulated free-space link. |
+| Propagation delay | 16.678204 ns simulated, 16.678205 ns analytical |
+| Free-space path loss | 54.031408 dB simulated and analytical |
+| LLVM as found | Dr.Jit reported unavailable and logged `LLVM API initialization failed`. |
+| LLVM 20.1.8 and 22.1.8 | Both workspace-local runtimes enabled the backend, but the RF test aborted during JIT symbol materialization. A separate LLVM 22 vector calculation returned `[2, 4, 6, 8]`. |
+
+The first CUDA run reached the solver but failed during result extraction because synthetic antenna arrays use different delay tensor axes. Keeping the single antenna per radio explicit aligned the coefficient and delay tensors. The corrected run passed. Reproduction steps and the Linux alternatives are recorded in [Day 1 setup](docs/day1-setup.md).
+
+### ESP-IDF verification
+
+Installed Espressif's v5.5.6 release archive, tag commit `880a203a`, with its classic ESP32 tools and separate Python 3.11 environment. Windows tar failed to create 16 Unix symbolic links, so I copied their verified targets within the SDK to the missing paths. The image metadata reports `v5.5.6-dirty`. Git shows executable-bit differences from Windows extraction and the materialized links.
+
+Xtensa GCC 14.2.0 built the stock `hello_world` example for `esp32` with exit code 0. The build produced the bootloader, partition table, ELF, and 136,992-byte application image under `.tools/idf-hello/build`. Esptool 4.14.0 confirmed the ESP32 image header, checksum, and validation hash from the file. This test did not access board flash.
+
+The workspace has directories for firmware, backend, simulation and scenes, dashboard, data, and documentation. Day 2 firmware work has not started.
