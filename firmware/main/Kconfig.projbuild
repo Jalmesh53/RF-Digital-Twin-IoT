@@ -1,0 +1,40 @@
+menu "RF diagnostics"
+
+config RF_SSID
+    string "Wi-Fi SSID"
+    default ""
+
+config RF_PASSWORD
+    string "Wi-Fi password (local sdkconfig only)"
+    default ""
+
+config RF_HOST
+    string "Laptop IPv4 address"
+    default "0.0.0.0"
+
+config RF_PORT
+    int "Laptop UDP port"
+    range 1 65535
+    default 5005
+
+config RF_RSSI_MS
+    int "RSSI interval (ms)"
+    range 100 60000
+    default 1000
+
+config RF_PROBE_MS
+    int "Probe interval (ms)"
+    range 100 60000
+    default 1000
+
+config RF_REPORT_MS
+    int "Telemetry interval (ms)"
+    range 100 60000
+    default 1000
+
+config RF_TIMEOUT_MS
+    int "UDP response timeout (ms)"
+    range 10 10000
+    default 500
+
+endmenu

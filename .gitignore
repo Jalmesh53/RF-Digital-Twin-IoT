@@ -1,7 +1,42 @@
-/.venv/
+# Local environments and toolchains
 /.tools/
-/optix7cache.db*
-/optix7cache.db*
+.venv/
+venv/
+env/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# ESP-IDF and generated builds
+build/
+dist/
+managed_components/
+sdkconfig
+sdkconfig.old
+compile_commands.json
+*.elf
+*.map
+
+# Dashboard dependencies and caches
+node_modules/
+.vite/
+coverage/
+
+# Local results and simulation caches
+/optix7cache.db*
+*.log
 /data/*
 !/data/.gitkeep
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+credentials.*
+secrets.*
+wifi_credentials.*
+*.key
+*.pem
+*.p12
+*.pfx

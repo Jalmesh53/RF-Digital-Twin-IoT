@@ -1,8 +1,20 @@
-# Progress
+﻿# Progress
 
-## Day 1 · 2026-12-11
+| Module | Status |
+| --- | --- |
+| 1. Environment Setup & Feasibility | Host checks passed. Physical serial check pending. |
+| 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
+| 3. Backend & Telemetry Acquisition | Not started |
+| 4. NVIDIA RF Simulation | Indoor model pending. Free-space feasibility recorded below. |
+| 5. Experimental Validation & Analysis | Not started |
+| 6. Professional Dashboard Development | Not started |
+| 7. System Testing & Documentation | Integrated testing pending |
 
-**Validated.** The ESP32 example built and its image passed integrity checks. The 2.4 GHz smoke test passed on native CUDA. LLVM was tested and remains unverified for RF workloads.
+## Module 1. Environment Setup & Feasibility
+
+### Host verification on 2026-12-11
+
+**Validated.** The ESP32 example built and its image passed integrity checks. The 2.4 GHz smoke test passed on native CUDA. LLVM failed during RF execution. Native Windows CUDA is the selected backend.
 
 ### Host inventory
 
@@ -31,7 +43,7 @@
 | LLVM as found | Dr.Jit reported unavailable and logged `LLVM API initialization failed`. |
 | LLVM 20.1.8 and 22.1.8 | Both workspace-local runtimes enabled the backend, but the RF test aborted during JIT symbol materialization. A separate LLVM 22 vector calculation returned `[2, 4, 6, 8]`. |
 
-The first CUDA run reached the solver but failed during result extraction because synthetic antenna arrays use different delay tensor axes. Keeping the single antenna per radio explicit aligned the coefficient and delay tensors. The corrected run passed. Reproduction steps and the Linux alternatives are recorded in [Day 1 setup](docs/day1-setup.md).
+The first CUDA run reached the solver but failed during result extraction because synthetic antenna arrays use different delay tensor axes. Keeping the single antenna per radio explicit aligned the coefficient and delay tensors. The corrected run passed. Reproduction steps and the Linux alternatives are recorded in [Module 1 setup](docs/module1-setup.md).
 
 ### ESP-IDF verification
 
@@ -39,4 +51,16 @@ Installed Espressif's v5.5.6 release archive, tag commit `880a203a`, with its cl
 
 Xtensa GCC 14.2.0 built the stock `hello_world` example for `esp32` with exit code 0. The build produced the bootloader, partition table, ELF, and 136,992-byte application image under `.tools/idf-hello/build`. Esptool 4.14.0 confirmed the ESP32 image header, checksum, and validation hash from the file. This test did not access board flash.
 
-The workspace has directories for firmware, backend, simulation and scenes, dashboard, data, and documentation. Day 2 firmware work has not started.
+The workspace has directories for firmware, backend, simulation and scenes, dashboard, data, and documentation. Module 2 had not started at the time of this host check.
+
+## Module 2. Embedded Firmware Development
+
+### Software verification on 2026-12-17
+
+Implemented [ESP32 station diagnostics](firmware/main/main.c) with three FreeRTOS tasks for radio monitoring, sequenced UDP probes and JSON reporting. See the [configuration, packet contract and board checks](docs/module2-firmware.md).
+
+- The workspace ESP-IDF v5.5.6 toolchain (image metadata v5.5.6-dirty) and Xtensa GCC 14.2.0 built rf_diag for classic ESP32 with exit code 0. No compiler warnings were found. The linker map includes all three tasks.
+- The unconfigured application image at firmware/build/rf_diag.bin is 763,984 bytes. The 1 MiB application partition has 284,592 bytes free. Esptool 4.14.0 identified ESP32, 4 MB DIO at 40 MHz, valid checksum 0xac and a valid validation hash.
+- A temporary host C harness exercised the probe and window functions with mocked socket calls, timing and locking. Assertions passed for zero RTT, loss, jitter across losses, window eviction, old connection results, sequence mismatch, oversized replies, expiration and send failure.
+- Reviewed mutex ownership, connection changes, bounded packet buffers, socket closure and deadline handling. Checked that sdkconfig, its backup and build products are ignored. The default SSID and password are empty. Configure locally and rebuild before use.
+- No device was accessed or flashed. Physical communication, association, reconnection, radio readings, real UDP exchanges, loss under controlled drops, telemetry delivery and sustained stack and heap behavior remain unverified. Module 3 has not started.

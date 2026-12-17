@@ -1,19 +1,95 @@
-# RF Digital Twin for Intelligent IoT Connectivity
+﻿# RF Digital Twin for Intelligent IoT Connectivity
 
-The ESP32-CAM will measure Wi-Fi RSSI and exchange numbered UDP probes with the Acer laptop. The laptop will host telemetry collection and storage, the Sionna RT model, and the dashboard.
+The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes with the Acer laptop. The laptop stores telemetry in CSV, runs the RF model and serves dashboard requests through FastAPI. See [progress](PROGRESS.md) for recorded evidence. The criteria below define how to verify each module.
 
-| Day | Scope | Validation |
-| --- | --- | --- |
-| 1 | Inventory the host and verify ESP-IDF and an isolated Sionna RT environment | Passed with an ESP32 reference build and a native CUDA 2.4 GHz simulation. LLVM probe outcomes are recorded in the progress log. |
-| 2 | Implement ESP32-CAM Wi-Fi station firmware and UDP probes in ESP-IDF and FreeRTOS | Verify association, RSSI sampling, and sequence matching on the board |
-| 3 | Implement the UDP responder and FastAPI, SQLite, and WebSocket telemetry | Verify telemetry survives storage and reaches a live subscriber |
-| 4 | Model the indoor geometry and materials, using Blender if needed | Produce a radio map with a documented coordinate origin, frequency, antenna assumptions, and reproducible settings |
-| 5 | Collect repeatable indoor measurements at recorded positions and compare with the model | Report coverage error and identify candidate dead zones using an explicit threshold |
-| 6 | Integrate the React, Vite, and Plotly dashboard | Verify live metrics, measured and simulated views, and dead-zone display |
-| 7 | Test end to end and document reproduction | Verify a full device-to-dashboard run and document remaining limitations |
+## 1. Environment Setup & Feasibility
 
-Measure UDP round-trip time using the ESP32's monotonic clock and match replies by sequence number. Define jitter from variation between successive successful RTTs and packet loss over a documented probe window and timeout. Record measurement position, channel, and antenna orientation for coverage comparison.
+**Objective** Confirm that the laptop can build an ESP32 image and simulate a known radio link.
 
-Match the model frequency to the measured Wi-Fi channel and use the router/AP as the modeled transmitter for comparison with the ESP32's station RSSI. Account for antenna gain and AP transmit power when mapping simulated path gain to predicted RSSI. The propagation solver provides RF power and path delay. Treat UDP round-trip time, jitter, and packet loss as empirical network observations.
+**Implementation tasks**
+- Inventory the host, GPU, Python environments and serial ports.
+- Build the stock ESP-IDF v5.5.6 example for esp32 and check image integrity.
+- Check the pinned Sionna RT environment and run [the smoke test](simulation/smoke_test.py) on native Windows CUDA. Retain the LLVM failure as historical evidence.
+- Verify physical communication separately using the [setup guide](docs/module1-setup.md).
 
-The Day 1 validation gate requires an accessible ESP32 toolchain, an isolated environment with consistent dependencies, CUDA and LLVM probes with recorded outcomes, and a verified simulation on at least one backend. See [PROGRESS.md](PROGRESS.md) for execution status.
+**Deliverables** Host inventory, dependency snapshot, reference build results, CUDA comparison and serial check record.
+
+**Acceptance criteria** The image passes integrity checks, pip check succeeds and one 5 m path at 2.4 GHz matches theory within 0.05 ns and 0.05 dB. Board readiness requires a successful ROM MAC read.
+
+## 2. Embedded Firmware Development
+
+**Objective** Measure link quality on the AI-Thinker ESP32-CAM.
+
+**Implementation tasks**
+- Use embedded C/C++ and FreeRTOS under ESP-IDF v5.5.6 for Wi-Fi station association, reconnection and RSSI sampling. Keep credentials local.
+- Send numbered UDP probes and match replies by sequence. Measure RTT with the device monotonic clock.
+- Report results over UDP. Define jitter as the mean absolute difference between successive successful RTTs and loss as the fraction of probes unanswered by the timeout in a fixed window.
+
+**Deliverables** Firmware, configuration instructions and a packet specification covering units, timeouts, windows and missing values.
+
+**Acceptance criteria** On hardware, verify association, recovery after disconnection and RSSI output. With a UDP echo peer, confirm duplicates cannot inflate success counts and controlled dropped replies produce the expected loss.
+
+## 3. Backend & Telemetry Acquisition
+
+**Objective** Collect device measurements and expose live and historical records.
+
+**Implementation tasks**
+- Implement a Python UDP responder that echoes probe identifiers and validates telemetry separately.
+- Append timestamped CSV rows with run, device, sequence, position, channel, orientation, RSSI, RTT, jitter and loss. Document units and how experiment metadata is attached.
+- Serve latest and historical samples through FastAPI HTTP GET endpoints for polling.
+
+**Deliverables** UDP service, CSV schema and HTTP API documentation.
+
+**Acceptance criteria** Replay known packets and compare echoed identifiers, CSV rows and HTTP responses. Reject malformed input, preserve history across restart and handle an empty dataset.
+
+## 4. NVIDIA RF Simulation
+
+**Objective** Predict indoor Wi-Fi coverage using NVIDIA Sionna RT 2.2.1 on native Windows CUDA.
+
+**Implementation tasks**
+- Define scene geometry, materials, coordinate origin, units, antenna heights and measurement grid.
+- Place the transmitter at the access point and match the measured channel frequency. Document transmit power and antenna gains when converting path gain to predicted RSSI.
+- Record solver settings, reflections and GPU memory use. Export predictions by position.
+
+**Deliverables** Reproducible scene, simulation settings, radio map and CSV predictions.
+
+**Acceptance criteria** Repeat the free-space baseline and reproduce indoor predictions within a documented tolerance. Verify grid alignment and flag locations without valid paths.
+
+## 5. Experimental Validation & Analysis
+
+**Objective** Quantify agreement between predicted and measured coverage.
+
+**Implementation tasks**
+- Repeat measurements at fixed coordinates with recorded orientation, height, channel and access point settings.
+- Pair predictions with mean measured RSSI by position. Compute signed errors and mean absolute error in dB.
+- Define a dead-zone threshold in dBm and compare classifications. Analyze empirical UDP RTT, jitter and loss separately from RF propagation delay.
+
+**Deliverables** Measurement protocol, paired CSV data, error summary and dead-zone comparison.
+
+**Acceptance criteria** Recompute reported errors from the paired rows, account for missing positions and identify disagreements using the same threshold for both maps.
+
+## 6. Professional Dashboard Development
+
+**Objective** Show live connectivity and spatial differences between measurements and predictions.
+
+**Implementation tasks**
+- Build the React interface with Vite and Plotly. Poll FastAPI over HTTP at a documented interval.
+- Show timestamped RSSI, RTT, jitter and loss with units, aligned coverage maps and dead-zone markers.
+- Handle loading, empty data, stale samples and connection failures.
+
+**Deliverables** Dashboard source, build instructions and polling configuration.
+
+**Acceptance criteria** New samples appear on the next successful poll. Values match the API, maps share coordinates and color scales, and the interface indicates outages and recovers when service resumes.
+
+## 7. System Testing & Documentation
+
+**Objective** Demonstrate a repeatable device-to-dashboard experiment.
+
+**Implementation tasks**
+- Trace a physical run through UDP, CSV storage, HTTP polling and dashboard plots. Compare its positions with the CUDA model.
+- Exercise packet loss, Wi-Fi interruption and backend restart. Record expected and observed behavior.
+- Document setup, configuration, operation, troubleshooting and limitations.
+
+**Deliverables** Test report, reproduction guide and final validation summary.
+
+**Acceptance criteria** A repeat run follows the guide, selected device samples agree across storage and display, and recovery tests have recorded outcomes with unresolved issues explicitly listed.
