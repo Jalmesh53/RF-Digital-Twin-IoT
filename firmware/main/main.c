@@ -27,7 +27,7 @@ static char device[13];
 
 typedef struct {
     bool online, radio_valid;
-    uint32_t epoch, reconnects, seq;
+    uint32_t epoch, reconnects, seq, probe_errors;
     int rssi, channel, frequency;
     int64_t rtt_us, jitter_us;
     unsigned count, lost;
@@ -54,6 +54,7 @@ static void network_event(void *arg, esp_event_base_t base, int32_t id, void *da
     xSemaphoreTake(lock, portMAX_DELAY);
     state = (metrics_t){
         .online = up, .epoch = state.epoch + 1,
+        .probe_errors = state.probe_errors,
         .reconnects = state.reconnects + (up && seen_ip && !state.online),
         .rtt_us = -1, .jitter_us = -1
     };
@@ -204,6 +205,9 @@ static void probe_task(void *arg)
             int64_t result = fd < 0 ? -2 : probe(fd, ++seq);
             if (result == -2) {
                 ESP_LOGW(TAG, "UDP probe socket error %d", errno);
+                xSemaphoreTake(lock, portMAX_DELAY);
+                state.probe_errors++;
+                xSemaphoreGive(lock);
                 if (fd >= 0) close(fd);
                 fd = -1;
             } else {
@@ -224,17 +228,25 @@ static const char *number(char out[24], bool valid, int64_t value)
 static void report_task(void *arg)
 {
     char json[640], fields[7][24];
+    uint32_t epoch = 0;
+    int fd = -1;
     for (;;) {
         metrics_t m = snapshot();
+        if (fd >= 0 && epoch != m.epoch) {
+            close(fd);
+            fd = -1;
+        }
+        epoch = m.epoch;
         int n = snprintf(json, sizeof(json),
             "{\"type\":\"telemetry\",\"v\":1,\"device\":\"%s\",\"boot\":%" PRIu32
             ",\"uptime_ms\":%" PRId64 ",\"free_heap_bytes\":%" PRIu32
             ",\"connected\":%s,\"reconnects\":%" PRIu32
+            ",\"probe_errors\":%" PRIu32
             ",\"rssi_dbm\":%s,\"channel\":%s,\"frequency_mhz\":%s"
             ",\"seq\":%s,\"rtt_us\":%s,\"jitter_us\":%s"
             ",\"window_count\":%u,\"lost\":%u,\"loss_pct\":%s}",
             device, boot, esp_timer_get_time() / 1000, esp_get_free_heap_size(),
-            m.online ? "true" : "false", m.reconnects,
+            m.online ? "true" : "false", m.reconnects, m.probe_errors,
             number(fields[0], m.radio_valid, m.rssi),
             number(fields[1], m.radio_valid, m.channel),
             number(fields[2], m.radio_valid, m.frequency),
@@ -248,11 +260,12 @@ static void report_task(void *arg)
         } else {
             ESP_LOGI(TAG, "%s", json);
             if (m.online) {
-                int fd = open_peer();
+                if (fd < 0) fd = open_peer();
                 if (fd < 0 || send(fd, json, n, MSG_DONTWAIT) != n) {
                     ESP_LOGW(TAG, "Telemetry socket error %d", errno);
+                    if (fd >= 0) close(fd);
+                    fd = -1;
                 }
-                if (fd >= 0) close(fd);
             }
         }
         vTaskDelay(pdMS_TO_TICKS(CONFIG_RF_REPORT_MS));

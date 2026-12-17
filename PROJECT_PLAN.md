@@ -2,7 +2,7 @@
 
 The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes with the Acer laptop. The laptop stores telemetry in CSV, runs the RF model and serves dashboard requests through FastAPI. See [progress](PROGRESS.md) for recorded evidence. The criteria below define how to verify each module.
 
-## 1. Environment Setup & Feasibility
+## Module 1. Environment Setup & Feasibility
 
 **Objective** Confirm that the laptop can build an ESP32 image and simulate a known radio link.
 
@@ -16,7 +16,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Acceptance criteria** The image passes integrity checks, pip check succeeds and one 5 m path at 2.4 GHz matches theory within 0.05 ns and 0.05 dB. Board readiness requires a successful ROM MAC read.
 
-## 2. Embedded Firmware Development
+## Module 2. Embedded Firmware Development
 
 **Objective** Measure link quality on the AI-Thinker ESP32-CAM.
 
@@ -29,7 +29,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Acceptance criteria** On hardware, verify association, recovery after disconnection and RSSI output. With a UDP echo peer, confirm duplicates cannot inflate success counts and controlled dropped replies produce the expected loss.
 
-## 3. Backend & Telemetry Acquisition
+## Module 3. Backend & Telemetry Acquisition
 
 **Objective** Collect device measurements and expose live and historical records.
 
@@ -42,7 +42,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Acceptance criteria** Replay known packets and compare echoed identifiers, CSV rows and HTTP responses. Reject malformed input, preserve history across restart and handle an empty dataset.
 
-## 4. NVIDIA RF Simulation
+## Module 4. NVIDIA RF Simulation
 
 **Objective** Predict indoor Wi-Fi coverage using NVIDIA Sionna RT 2.2.1 on native Windows CUDA.
 
@@ -55,7 +55,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Acceptance criteria** Repeat the free-space baseline and reproduce indoor predictions within a documented tolerance. Verify grid alignment and flag locations without valid paths.
 
-## 5. Experimental Validation & Analysis
+## Module 5. Experimental Validation & Analysis
 
 **Objective** Quantify agreement between predicted and measured coverage.
 
@@ -68,7 +68,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Acceptance criteria** Recompute reported errors from the paired rows, account for missing positions and identify disagreements using the same threshold for both maps.
 
-## 6. Professional Dashboard Development
+## Module 6. Professional Dashboard Development
 
 **Objective** Show live connectivity and spatial differences between measurements and predictions.
 
@@ -81,7 +81,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Acceptance criteria** New samples appear on the next successful poll. Values match the API, maps share coordinates and color scales, and the interface indicates outages and recovers when service resumes.
 
-## 7. System Testing & Documentation
+## Module 7. System Testing & Documentation
 
 **Objective** Demonstrate a repeatable device-to-dashboard experiment.
 

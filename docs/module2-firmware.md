@@ -1,4 +1,4 @@
-﻿# Module 2. ESP32-CAM diagnostics
+﻿# Module 2. Embedded Firmware Development
 
 Use the AI-Thinker board with the ESP32-CAM-MB USB programmer. The build targets classic ESP32 with 4 MB flash. The firmware needs no camera, PSRAM or sensors. Check the actual flash capacity before programming.
 
@@ -48,7 +48,7 @@ Verify association, DHCP, channel and RSSI against the AP. Interrupt and restore
 
 ## UDP contract, version 1
 
-Both message types go to the configured laptop IPv4 address and port from independent ephemeral source ports. Classify datagrams by prefix. No authentication or encryption is provided by this application protocol. Use a trusted LAN.
+Both message types go to the configured laptop IPv4 address and port from independent ephemeral source ports. The reporting task reuses its socket until a link epoch change or socket failure. Classify datagrams by prefix. No authentication or encryption is provided by this application protocol. Use a trusted LAN.
 
 | Datagram | Wire representation | Receiver behavior |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ The random boot ID helps separate restarts. Sequence starts at 1 and wraps modul
 | device, boot | Lowercase 12-digit station MAC string and numeric boot ID |
 | uptime_ms, free_heap_bytes | Integer milliseconds since boot and available heap bytes |
 | connected, reconnects | Boolean IPv4 readiness and successful offline-to-online recoveries after first IP acquisition |
+| probe_errors | Unsigned 32-bit cumulative local probe socket errors since boot, retained across reconnects. Excluded from loss. |
 | rssi_dbm, channel, frequency_mhz | Latest integer AP RSSI, primary channel and center frequency. Channels 1–13 use 2407 + 5 × channel MHz. Channel 14 uses 2484 MHz. |
 | seq, rtt_us | Latest completed probe number and integer round-trip microseconds. Timeout gives a sequence and null RTT. |
 | jitter_us | Mean absolute difference of consecutive successful RTTs in the window, skipping losses and truncating to integer microseconds. Requires two successes. |

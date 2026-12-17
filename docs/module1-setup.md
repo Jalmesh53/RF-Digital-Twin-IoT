@@ -1,4 +1,4 @@
-﻿# Module 1 setup and verification
+﻿# Module 1. Environment Setup & Feasibility
 
 Run these PowerShell commands from the project root. [PROGRESS.md](../PROGRESS.md) records the results from this laptop.
 

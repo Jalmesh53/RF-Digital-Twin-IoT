@@ -2,13 +2,13 @@
 
 | Module | Status |
 | --- | --- |
-| 1. Environment Setup & Feasibility | Host checks passed. Physical serial check pending. |
-| 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
-| 3. Backend & Telemetry Acquisition | Not started |
-| 4. NVIDIA RF Simulation | Indoor model pending. Free-space feasibility recorded below. |
-| 5. Experimental Validation & Analysis | Not started |
-| 6. Professional Dashboard Development | Not started |
-| 7. System Testing & Documentation | Integrated testing pending |
+| Module 1. Environment Setup & Feasibility | Host checks passed. Physical serial check pending. |
+| Module 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
+| Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
+| Module 4. NVIDIA RF Simulation | Indoor model pending. Free-space feasibility recorded below. |
+| Module 5. Experimental Validation & Analysis | Not started |
+| Module 6. Professional Dashboard Development | Not started |
+| Module 7. System Testing & Documentation | Integrated testing pending |
 
 ## Module 1. Environment Setup & Feasibility
 
@@ -63,4 +63,15 @@ Implemented [ESP32 station diagnostics](firmware/main/main.c) with three FreeRTO
 - The unconfigured application image at firmware/build/rf_diag.bin is 763,984 bytes. The 1 MiB application partition has 284,592 bytes free. Esptool 4.14.0 identified ESP32, 4 MB DIO at 40 MHz, valid checksum 0xac and a valid validation hash.
 - A temporary host C harness exercised the probe and window functions with mocked socket calls, timing and locking. Assertions passed for zero RTT, loss, jitter across losses, window eviction, old connection results, sequence mismatch, oversized replies, expiration and send failure.
 - Reviewed mutex ownership, connection changes, bounded packet buffers, socket closure and deadline handling. Checked that sdkconfig, its backup and build products are ignored. The default SSID and password are empty. Configure locally and rebuild before use.
-- No device was accessed or flashed. Physical communication, association, reconnection, radio readings, real UDP exchanges, loss under controlled drops, telemetry delivery and sustained stack and heap behavior remain unverified. Module 3 has not started.
+- No device was accessed or flashed. Physical communication, association, reconnection, radio readings, real UDP exchanges, loss under controlled drops, telemetry delivery and sustained stack and heap behavior remain unverified. Module 3 had not started at this checkpoint.
+
+## Module 3. Backend & Telemetry Acquisition
+
+### Software verification on 2026-12-17
+
+- Firmware now reuses the reporting socket within each connection epoch and reports cumulative probe_errors separately from network loss. The [host regression harness](firmware/test_host.py) passed against the production probe and window functions using GCC, mocked timing and mocked sockets.
+- The workspace ESP-IDF build exited 0. Esptool 4.14.0 identified a 764,128-byte ESP32 image, checksum 0xed and valid validation hash. No board was flashed.
+- Added FastAPI 0.168.1, Uvicorn 0.58.0 and Pydantic 2.14.4 to the existing Python 3.13 environment with their dependencies. pip check passed. Simulation requirements and the previous feasibility results are unchanged.
+- Implemented UDP echo and validation, bounded live history, device status, manual position and session controls, session-only CSV recording and ten HTTP endpoints. See the [Module 3 guide](docs/module3-backend.md) for schemas and commands.
+- Eight automated tests passed with real loopback UDP and HTTP and temporary CSV directories. Coverage includes rejection, ordering, units, loss, stale recovery, session metadata, storage failures, persistence, concurrent polling, shutdown and port release. No synthetic data was written to data/measured.csv.
+- Pending hardware work includes serial verification, flashing the revised firmware, real LAN echo and telemetry, controlled drop and reconnect checks, and operator-labelled measurements. Indoor simulation has not started.
