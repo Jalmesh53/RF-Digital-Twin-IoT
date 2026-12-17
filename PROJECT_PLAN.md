@@ -2,7 +2,7 @@
 
 The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes with the Acer laptop. The laptop stores telemetry in CSV, runs the RF model and serves dashboard requests through FastAPI. See [progress](PROGRESS.md) for recorded evidence. The criteria below define how to verify each module.
 
-**Execution order** Modules 1 through 4 precede Module 6 Part A. Module 5 is deferred until the ESP32-CAM is available for measurements. Module 6 Part B can use the finalized API before physical testing. Keep comparison metrics unavailable until Module 5 supplies them. Complete Module 7 after integration.
+**Execution order** Modules 1 through 4, dashboard integration and the React interface (6A and 6B), residential reconstruction (5A), then isolated software verification (7A). Physical measurements and comparison (5B) and hardware acceptance and final documentation (7B) remain deferred. Keep physical validation metrics unavailable until a valid paired dataset exists.
 
 ## Module 1. Environment Setup & Feasibility
 
@@ -59,6 +59,12 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 ## Module 5. Experimental Validation & Analysis
 
+### Part A. Residential reconstruction
+
+Reconstruct the [approximate first-floor geometry](docs/module5a-home-scene.md), verify indoor masks and run CUDA at the reported channel. Document inferred dimensions and sampling sensitivity separately from experimental evidence.
+
+### Part B. Physical comparison (deferred)
+
 **Objective** Quantify agreement between predicted and measured coverage.
 
 **Implementation tasks**
@@ -96,6 +102,18 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 **Acceptance criteria** New samples appear on the next successful poll. Values match the API, maps share coordinates and color scales, and the interface indicates outages and recovers when service resumes.
 
 ## Module 7. System Testing & Documentation
+
+### Part A. Software system testing and technical documentation
+
+**Objective** Verify reproducibility without hardware using a clean firmware build, isolated UDP and CSV fixtures, native CUDA and the production dashboard.
+
+**Implementation tasks** Inspect retry and socket handling, exercise recovery and publication failures, check numerical consistency, and test all seven pages at two browser sizes. Keep synthetic packets and export fixtures outside the measurement directory.
+
+**Deliverables** Reproducible regression and stability checks and the [software verification record](docs/module7a-system-testing.md).
+
+**Acceptance criteria** Both ESP32 images pass integrity checks and fit their partitions. Host, backend and simulation regressions pass. A temporary CUDA run reaches the dashboard through FastAPI. Synthetic sessions, overload, stale reports, service interruptions and recovery have recorded outcomes. Validation stays unavailable. Document limitations and defer final portfolio presentation.
+
+### Part B. Hardware acceptance and final documentation (deferred)
 
 **Objective** Demonstrate a repeatable device-to-dashboard experiment.
 

@@ -12,7 +12,7 @@ export function ExperimentalValidationPage({ simulation }) {
     <div className={styles.page}>
       <StateBanner
         variant="info"
-        title="Experimental Validation Unavailable — Module 5 Deferred"
+        title="Experimental Validation Unavailable — Module 5B Deferred"
         message={`Backend reports validation_metrics: ${String(validationMetrics)}. Experimental validation requires physical ESP32-CAM measurements paired with simulated predictions at surveyed coordinates. PointSolver vs. RadioMapSolver deltas are numerical solver comparisons and are not used as experimental accuracy metrics.`}
       />
 
@@ -21,12 +21,12 @@ export function ExperimentalValidationPage({ simulation }) {
         <MetricCard
           label="Mean Absolute Error (MAE)"
           value="—"
-          subtext="Pending Module 5 paired dataset"
+          subtext="Pending Module 5B paired dataset"
         />
         <MetricCard
           label="Root Mean Square Error (RMSE)"
           value="—"
-          subtext="Pending Module 5 paired dataset"
+          subtext="Pending Module 5B paired dataset"
         />
         <MetricCard
           label="Paired Positions"
@@ -44,7 +44,7 @@ export function ExperimentalValidationPage({ simulation }) {
       <div className={styles.grid}>
         <Panel
           title="Measured vs. Predicted Received Power"
-          subtitle="Reserved for Module 5"
+          subtitle="Reserved for Module 5B"
           actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
         >
           <div className={styles.placeholderBox}>
@@ -54,7 +54,7 @@ export function ExperimentalValidationPage({ simulation }) {
 
         <Panel
           title="Measured & Predicted Coverage Comparison"
-          subtitle="Reserved for Module 5"
+          subtitle="Reserved for Module 5B"
           actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
         >
           <div className={styles.placeholderBox}>
@@ -64,7 +64,7 @@ export function ExperimentalValidationPage({ simulation }) {
 
         <Panel
           title="Position-Wise Prediction Errors"
-          subtitle="Reserved for Module 5"
+          subtitle="Reserved for Module 5B"
           actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
         >
           <div className={styles.placeholderBox}>
@@ -74,7 +74,7 @@ export function ExperimentalValidationPage({ simulation }) {
 
         <Panel
           title="Calibration & Held-Out Validation Results"
-          subtitle="Reserved for Module 5"
+          subtitle="Reserved for Module 5B"
           actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
         >
           <div className={styles.placeholderBox}>

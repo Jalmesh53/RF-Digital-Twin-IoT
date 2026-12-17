@@ -2,16 +2,30 @@
 import contextlib
 import csv
 import io
+import math
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from simulation import simulate as sim
+
+
+def check_paths(test, rays):
+    errors = []
+    for ray in rays:
+        vertices = ray.vertices_m
+        length = sum(map(math.dist, vertices, vertices[1:]))
+        test.assertGreater(length, 0)
+        test.assertGreaterEqual(length + 1e-5, math.dist(vertices[0], vertices[-1]))
+        errors.append(abs(length / 0.299792458 - ray.delay_ns))
+    test.assertLess(max(errors), .001)
+    print(f"{len(rays)} rays, maximum delay discrepancy {max(errors):.8f} ns")
 
 
 class SimulationTests(unittest.TestCase):
@@ -23,6 +37,11 @@ class SimulationTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("PASS", result.stdout)
+
+    def test_channels(self):
+        for channel in range(1, 15):
+            expected = 2484 if channel == 14 else 2407 + 5 * channel
+            self.assertEqual(sim.frequency(self.c | {"channel": channel}), expected)
 
     def test_geometry(self):
         self.assertEqual(sim.validate(self.c), (24, 32))
@@ -75,6 +94,7 @@ class SimulationTests(unittest.TestCase):
             from backend.simulation_api import decode, META, CSV, RAYS
             snapshot = decode(*[(folder / n).read_bytes() for n in (META, CSV, RAYS)])
             rays = snapshot.paths.paths
+            check_paths(self, rays)
             self.assertEqual(len(rays), sum(p["paths"] for p in meta["results"]["points"]))
             self.assertTrue(any("refraction" in ray.interactions for ray in rays))
             self.assertTrue(any("specular_reflection" in ray.interactions for ray in rays))
@@ -188,10 +208,22 @@ class HomeTests(unittest.TestCase):
         from backend.simulation_api import snapshot
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            with contextlib.redirect_stdout(io.StringIO()):
+            # Observe every publication boundary, including the CSV-only interval.
+            replace = Path.replace
+            publication = []
+
+            def observe(src, dest):
+                result = replace(src, dest)
+                publication.append((dest.name, snapshot(folder)[0]))
+                return result
+
+            with patch.object(Path, "replace", observe), contextlib.redirect_stdout(io.StringIO()):
                 meta = sim.run(self.c, folder)
+            self.assertEqual(publication[-1], ("simulation_metadata.json", "ready"))
+            self.assertTrue(all(state != "ready" for _, state in publication[:-1]))
             state, data = snapshot(folder)
             self.assertEqual(state, "ready")
+            check_paths(self, data.paths.paths)
             self.assertEqual(len(data.points.points), 5)
             self.assertEqual(len(data.coverage.cells), 988)
             self.assertEqual(meta["results"]["masked"], 348)

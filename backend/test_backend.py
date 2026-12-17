@@ -25,8 +25,8 @@ REPORT = dict(type="telemetry", v=1, device=DEVICE, boot=7, uptime_ms=100,
 POSITION = dict(position_id="TEST", x_m=0, y_m=-2.5, z_m=1.2)
 
 
-def wait_for(check):
-    deadline = time.monotonic() + 5
+def wait_for(check, timeout=5):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if check():
             return
@@ -282,6 +282,28 @@ class Backend(unittest.TestCase):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.bind(self.service.address)
 
+    def test_saturation_recovery(self):
+        self.api("session/start", {}, 201)
+        with self.service.disk:
+            self.send()
+            self.count("accepted", 1)
+            # Block the writer, fill the actual 1024 slots, then force one drop.
+            for i in range(self.service.inbox.maxsize):
+                self.send(uptime_ms=101+i)
+                if i % 16 == 15:
+                    wait_for(lambda: self.service.inbox.qsize() == i+1)
+            self.send(uptime_ms=2000)
+            self.count("dropped", 1)
+            self.api("session/stop", {}, 503)
+            self.echo(77)
+        # Windows can take several seconds to open/append/close 1025 rows in the sandbox.
+        wait_for(lambda: self.api("health")["saved"] == 1025, timeout=60)
+        self.send(uptime_ms=2001)
+        self.count("saved", 1026)
+        self.api("session/stop", {})
+        self.assertEqual(self.api("health")["queued"], 0)
+        self.assertEqual(len(self.api("telemetry/history?limit=1000")), 1000)
+
     def test_storage_failure(self):
         self.path.mkdir()
         self.api("session/start", {}, 201)
@@ -289,6 +311,9 @@ class Backend(unittest.TestCase):
         self.count("storage_errors", 1)
         self.assertEqual(self.api("health")["saved"], 0)
         self.api("measurements", status=503)
+        self.path.rmdir()  # Empty failure fixture in the temporary test directory.
+        self.send(uptime_ms=101)
+        self.count("saved", 1)
         self.echo(10)
 
     def test_concurrent_polling(self):

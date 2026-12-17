@@ -337,7 +337,7 @@ export function MeasurementsPage({ simulation, telemetry }) {
                 </span>
               </div>
               <div className={styles.kvRow}>
-                <span className={styles.kvKey}>Saved Samples (Session/Run)</span>
+                <span className={styles.kvKey}>Saved Samples (Since Backend Start)</span>
                 <span className="mono">{health?.saved ?? '—'}</span>
               </div>
             </div>

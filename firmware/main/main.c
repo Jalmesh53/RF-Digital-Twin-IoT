@@ -18,6 +18,7 @@
 #define WINDOW 20
 #define RETRY 1u
 #define READY 2u
+#define START 3u
 static const char *TAG = "rf";
 static SemaphoreHandle_t lock;
 static TaskHandle_t monitor;
@@ -63,24 +64,32 @@ static void network_event(void *arg, esp_event_base_t base, int32_t id, void *da
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         ESP_LOGW(TAG, "Disconnected, reason %u", ((wifi_event_sta_disconnected_t *)data)->reason);
     }
-    xTaskNotify(monitor, up ? READY : RETRY, eSetValueWithOverwrite);
+    bool start = base == WIFI_EVENT && id == WIFI_EVENT_STA_START;
+    xTaskNotify(monitor, start ? START : (up ? READY : RETRY), eSetValueWithOverwrite);
+}
+
+// Only initial station startup may connect immediately.
+static TickType_t retry_delay(uint32_t *backoff)
+{
+    uint32_t seconds = *backoff ? *backoff : 1;
+    *backoff = seconds >= 16 ? 30 : seconds * 2;
+    return pdMS_TO_TICKS(seconds * 1000);
 }
 
 static void wifi_task(void *arg)
 {
-    uint32_t event, backoff = 0;
+    uint32_t event, backoff = 1;
     bool connecting = false;
     TickType_t wait = portMAX_DELAY;
     for (;;) {
         if (xTaskNotifyWait(0, UINT32_MAX, &event, wait)) {
             connecting = false;
             if (event == RETRY) {
-                wait = pdMS_TO_TICKS(backoff * 1000);
-                backoff = backoff == 0 ? 1 : backoff >= 16 ? 30 : backoff * 2;
+                wait = retry_delay(&backoff);
                 continue;
             }
             backoff = 1;
-            ESP_LOGI(TAG, "Station has IPv4");
+            if (event == READY) ESP_LOGI(TAG, "Station has IPv4");
         }
         metrics_t m = snapshot();
         if (!m.online) {
@@ -88,7 +97,7 @@ static void wifi_task(void *arg)
                 ESP_LOGW(TAG, "Station still waiting for IPv4");
                 connecting = false;
                 esp_wifi_disconnect();
-                wait = pdMS_TO_TICKS(backoff * 1000);
+                wait = retry_delay(&backoff);
                 continue;
             }
             esp_err_t err = esp_wifi_connect();
@@ -97,8 +106,7 @@ static void wifi_task(void *arg)
                 wait = pdMS_TO_TICKS(30000); // Bound association and DHCP wait.
             } else {
                 ESP_LOGW(TAG, "Connect: %s", esp_err_to_name(err));
-                wait = pdMS_TO_TICKS(backoff * 1000);
-                if (backoff < 16) backoff *= 2;
+                wait = retry_delay(&backoff);
             }
             continue;
         }

@@ -8,7 +8,7 @@
 | Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
 | Module 5. Experimental Validation & Analysis | 5A residential reconstruction complete. 5B physical validation deferred |
 | Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend implemented & built |
-| Module 7. System Testing & Documentation | Integrated testing pending |
+| Module 7. System Testing & Documentation | 7A software checks passed. 7B hardware acceptance deferred. |
 
 ## Module 1. Environment Setup & Feasibility
 
@@ -128,3 +128,14 @@ Module 5 remains deferred because the ESP32-CAM is unavailable. The [dashboard A
 - From 1.6 to 3.2 million samples the absolute change was 0.221 dB median, 2.488 dB at the 95th percentile and 7.432 dB maximum. No cells changed availability. Fixed-seed maximum change was below 0.000002 dB. Threshold flags remain sampling-sensitive. The device-wide sampled memory peak was 157 MiB.
 - Firmware host assertions and all 21 regression tests passed (16.740 s for unittest). All six simulation API routes passed a localhost check including byte-identical CSV export. The run contains 43 wall panels and 105 paths with two direct rays, 224 reflections and 43 refractions. Chrome rendered the corrected coverage and 3D geometry. All six files were readable by the normal Windows account.
 - No physical data was collected. Module 5B remains deferred.
+
+## Module 7A. Software System Testing and Technical Documentation
+
+### Software verification on 2026-12-18
+
+- See the [verification record and reproduction commands](docs/module7a-system-testing.md). No project README was present. Final portfolio documentation remains deferred.
+- A clean ESP-IDF build with blank defaults produced a 764,160-byte application with 284,416 bytes free. Both application and bootloader integrity checks passed with no compiler warnings. Unified the synchronous failure and event-based retry schedules. Host C tests passed including retry delays and synthetic firmware JSON validated by the backend.
+- All 23 automated tests passed in 40.301 s. Coverage included 1,024-slot saturation, recovery after a storage fault, publication boundaries and all 206 demo and home ray delays. The first saturation fixture timeout was extended for disk drain only. The home reference still shows sampling changes up to 7.43 dB.
+- Isolated synthetic loopback ran 60.017 s with 600 echoes, 530 reports saved and exported, zero unexpected errors or drops and stale-to-reachable recovery. Combined server and test resident memory moved from 53.65 to 58.99 MiB.
+- The production dashboard built successfully with a large-chunk advisory. Headless Chrome verified seven pages at 1920 by 1080 and 1366 by 768 against a fresh temporary CUDA run. Both CSV downloads, session controls, empty physical validation, API outage and recovery passed with zero final page errors.
+- No board was accessed and no physical dataset was created. Modules 5B and 7B remain deferred.

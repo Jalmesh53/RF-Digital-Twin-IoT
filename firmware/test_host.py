@@ -1,4 +1,4 @@
-"""Compile the production probe and rolling-window functions with deterministic host mocks."""
+"""Compile the production probe, retry, telemetry and rolling-window functions with deterministic host mocks."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,6 +12,8 @@ def section(start, end):
 
 
 program = r"""
+#define __USE_MINGW_ANSI_STDIO 1
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -43,9 +45,30 @@ static int recv(int fd,void *p,size_t len,int flags){
     return reads==2?13:12;
 }
 """ + section("static int64_t probe", "static void probe_task") + r"""
+typedef unsigned TickType_t;
+#define pdMS_TO_TICKS(ms) (ms)
+""" + section("static TickType_t retry_delay", "static void wifi_task") + r"""
+#define ESP_LOGI(tag,fmt,data) puts(data)
+#define ESP_LOGW(...) assert(0)
+#define ESP_LOGE(...) assert(0)
+#define open_peer() 1
+#define close(fd) ((void)0)
+#define esp_get_free_heap_size() ((uint32_t)10000)
+#define send(fd,p,n,f) (n)
+#define vTaskDelay(ms) return
+static const char device[]="000000000000";
+static metrics_t snapshot(void){return state;}
+""" + section("static const char *number", "// Keep the full") + r"""
 int main(void){
+    uint32_t retry=0;
+    unsigned expected[]={1,2,4,8,16,30,30};
+    for(unsigned i=0;i<7;i++)assert(retry_delay(&retry)==expected[i]*1000);
+    report_task(NULL);
+    state.online=state.radio_valid=true;
+    state.channel=4; state.frequency=2427; state.rssi=-50;
     record(0,1,0); assert(state.rtt_us==0 && state.jitter_us==-1);
     record(0,2,-1); record(0,3,500);
+    report_task(NULL);
     assert(state.jitter_us==500 && state.lost==1);
     for(int i=4;i<=23;i++)record(0,i,i%4==0?-1:500);
     assert(state.count==20 && state.lost==5 && state.jitter_us==0);
@@ -65,4 +88,12 @@ if __name__ == "__main__":
         exe = Path(folder) / "check.exe"
         subprocess.run(["gcc", "-std=c11", "-x", "c", "-", "-o", exe],
                        input=program, text=True, check=True)
-        subprocess.run([exe], check=True)
+        output = subprocess.run([exe], capture_output=True, text=True, check=True)
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from backend.main import Packet
+        offline, online, result = output.stdout.splitlines()
+        assert not Packet.model_validate_json(offline).connected
+        sample = Packet.model_validate_json(online)
+        assert sample.connected and sample.frequency_mhz == 2427 and sample.loss_pct == 33
+        print(result, "including retry delays and two synthetic C reports validated by backend")
