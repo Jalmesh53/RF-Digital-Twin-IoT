@@ -1,0 +1,64 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ok {
+  background: var(--status-ok-bg);
+  color: #a9e34b;
+  border-color: rgba(118, 185, 0, 0.35);
+}
+.ok .dot {
+  background: var(--status-ok);
+}
+
+.warn {
+  background: var(--status-warn-bg);
+  color: #e8b74e;
+  border-color: rgba(210, 153, 34, 0.35);
+}
+.warn .dot {
+  background: var(--status-warn);
+}
+
+.error {
+  background: var(--status-error-bg);
+  color: #ff8e88;
+  border-color: rgba(248, 81, 73, 0.35);
+}
+.error .dot {
+  background: var(--status-error);
+}
+
+.info {
+  background: var(--status-info-bg);
+  color: #8cc2ff;
+  border-color: rgba(88, 166, 255, 0.35);
+}
+.info .dot {
+  background: var(--status-info);
+}
+
+.neutral {
+  background: var(--status-neutral-bg);
+  color: var(--text-secondary);
+  border-color: var(--border-default);
+}
+.neutral .dot {
+  background: var(--status-neutral);
+}

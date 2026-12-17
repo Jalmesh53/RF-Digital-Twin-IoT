@@ -1,4 +1,4 @@
-﻿# Progress
+# Progress
 
 | Module | Status |
 | --- | --- |
@@ -7,7 +7,7 @@
 | Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
 | Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
 | Module 5. Experimental Validation & Analysis | Deferred until physical hardware is available |
-| Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend pending |
+| Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend implemented & built |
 | Module 7. System Testing & Documentation | Integrated testing pending |
 
 ## Module 1. Environment Setup & Feasibility
@@ -97,3 +97,14 @@ Module 5 remains deferred because the ESP32-CAM is unavailable. The [dashboard A
 - Exercised all six routes over localhost on an isolated copy of this run. Verified four walls, 768 cells including 24 null predictions, three receivers with 57, 30 and 14 paths, two direct rays and 222 specular reflection and 30 refraction events. The exported CSV matched the source byte for byte.
 - Firmware host assertions passed. Eleven backend tests and five simulation tests passed in 14.430 s together, including real CUDA execution and temporary-file API failure cases. The prior LLVM initialization diagnostic remains unchanged.
 - No physical measurements, comparison dataset or validation metrics are available. No frontend implementation or Module 5 work was started.
+
+## Module 6 Part B. React Dashboard (Antigravity)
+
+### Implementation and build verification on 2026-12-17
+
+- Implemented the React + Vite + Plotly.js engineering workstation under `dashboard/` with seven pages: Overview, RF Coverage, Propagation Analysis, Live Telemetry, Measurements, Experimental Validation, and Configuration. See [Module 6 dashboard guide](docs/module6-dashboard.md).
+- Implemented `dashboard/src/services/api.js`, `useSimulationData.js` (5 s status polling, `run_id` pinning, in-memory run caching, HTTP 409 recovery), and `useTelemetryData.js` (1 s polling, `received_utc` deduplication, offline/stale/Wi-Fi state separation).
+- `npm install` (68 packages, 0 vulnerabilities) and `npm run build` succeeded in `dashboard/` (`dist/index.html`, `dist/assets/index-DcXqsIfk.css`, `dist/assets/index-soo-NQho.js` built in 22.91 s after UI refinements).
+- Verified live FastAPI (`http://127.0.0.1:8000`) and Vite (`http://localhost:5173`): Vite returned HTTP 200; `/api/simulation/status` returned `ready` (`run_id=47e449a86e8c488490f311ffa4398763`) with 768 cells (24 null), 3 receivers, 101 paths (including 25 mixed reflection+refraction paths), and a 99,099-byte `/api/simulation/export` CSV; `/api/health` returned `running=True`, `udp_port=5005`; and the session lifecycle (`POST /api/session/start`, `POST /api/position`, `POST /api/session/stop`, `GET /api/measurements`) returned 0 rows with no synthetic data written.
+- Refined Overview (contrast, preview height, `Observed GPU Memory Peak`, `Awaiting physical measurements`, valid-cell denominator), RF Coverage (`constrain: 'domain'` fit, high-contrast TX/RX annotation boxes, removed redundant Plotly toolbar buttons, subtle selected-cell outline), and Propagation Analysis (3D camera framing, doorway visibility, selected-ray highlight/dimming, Euclidean path length in metres).
+- Remaining verification: Automated Chrome DevTools browser inspection could not connect (`DevToolsActivePort` not found / remote debugging not enabled), so interactive 1920×1080 and 1366×768 visual checks and console inspection in Chrome remain for manual confirmation; physical ESP32-CAM hardware testing and Module 5 remain pending.

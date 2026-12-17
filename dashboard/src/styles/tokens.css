@@ -1,0 +1,47 @@
+:root {
+  /* Backgrounds - Dark graphite & charcoal */
+  --bg-base: #0c0e12;
+  --bg-surface: #13161c;
+  --bg-elevated: #191d25;
+  --bg-hover: #202530;
+  --bg-input: #0f1217;
+
+  /* Borders */
+  --border-subtle: #252b36;
+  --border-default: #303746;
+  --border-strong: #414b5e;
+
+  /* Text */
+  --text-primary: #eef2f7;
+  --text-secondary: #b8c2d1;
+  --text-muted: #8b97ab;
+
+  /* Accent - Restrained NVIDIA-inspired green */
+  --accent-primary: #76b900;
+  --accent-hover: #87cf0a;
+  --accent-muted: rgba(118, 185, 0, 0.14);
+  --accent-border: rgba(118, 185, 0, 0.4);
+
+  /* Semantic Status */
+  --status-ok: #76b900;
+  --status-ok-bg: rgba(118, 185, 0, 0.12);
+  --status-warn: #d29922;
+  --status-warn-bg: rgba(210, 153, 34, 0.13);
+  --status-error: #f85149;
+  --status-error-bg: rgba(248, 81, 73, 0.13);
+  --status-info: #58a6ff;
+  --status-info-bg: rgba(88, 166, 255, 0.12);
+  --status-neutral: #8b949e;
+  --status-neutral-bg: rgba(139, 148, 158, 0.12);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+
+  /* Spacing & Radii */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --sidebar-width: 224px;
+  --sidebar-collapsed: 52px;
+  --topbar-height: 44px;
+}
