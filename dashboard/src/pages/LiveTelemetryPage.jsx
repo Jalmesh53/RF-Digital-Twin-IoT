@@ -92,7 +92,7 @@ export function LiveTelemetryPage({ telemetry }) {
           title="Backend Unavailable"
           message={
             error?.message ||
-            'Cannot reach FastAPI at http://127.0.0.1:8000/api. Live UDP telemetry polling is paused until connection resumes.'
+            'Cannot reach FastAPI. Live UDP telemetry polling is paused until connection resumes.'
           }
         />
       ) : devices.length === 0 ? (

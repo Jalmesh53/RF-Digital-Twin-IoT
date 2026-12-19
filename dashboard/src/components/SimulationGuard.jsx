@@ -6,7 +6,7 @@ export function SimulationGuard({ status, loading, error, data, onRetry, childre
       <StateBanner
         variant="error"
         title="Backend Unavailable"
-        message="Cannot reach FastAPI at http://127.0.0.1:8000/api. Start the backend server to load simulation outputs."
+        message="Cannot reach FastAPI. Start the backend server to load simulation outputs."
         action={
           onRetry ? (
             <button type="button" className="btn" onClick={onRetry}>

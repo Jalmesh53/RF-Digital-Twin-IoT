@@ -278,7 +278,7 @@ export function MeasurementsPage({ simulation, telemetry }) {
         <StateBanner
           variant="error"
           title="Backend Unavailable"
-          message="Cannot reach FastAPI at http://127.0.0.1:8000/api. Session controls and measurement queries are disabled."
+          message="Cannot reach FastAPI. Session controls and measurement queries are disabled."
         />
       )}
 
