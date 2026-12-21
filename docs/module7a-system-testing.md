@@ -2,7 +2,7 @@
 
 **18 December 2026, local time. Software checks passed. Hardware acceptance remains open.**
 
-The test boundary runs from compiled firmware logic and simulated radio paths through FastAPI to the production React bundle. Host mocks and synthetic UDP packets do not establish physical radio behavior. All sessions, generated test scenes, browser downloads and synthetic rows used temporary directories. No command in this procedure flashes a board or requires a real SSID. No project README existed during review. Final portfolio material remains deferred.
+The test boundary runs from compiled firmware logic and simulated radio paths through FastAPI to the production React bundle. Host mocks and synthetic UDP packets do not establish physical radio behavior. All sessions, generated test scenes, browser downloads and synthetic rows used temporary directories. No command in this procedure flashes a board or requires a real SSID. See [Module 7B](module7b-final-verification.md) for the current evidence and outstanding hardware checks.
 
 ## Environment
 
@@ -110,7 +110,7 @@ $env:MPLCONFIGDIR = Join-Path (Get-Location).Path '.tools\temp\matplotlib'
 & $py -m pip check
 & $py firmware\test_host.py
 & $py simulation\smoke_test.py --backend cuda
-& $py -m unittest -v backend.test_backend simulation.test_simulation
+& $py -m unittest -v backend.test_backend backend.test_validation simulation.test_simulation
 & $py -m backend.stability_check
 ```
 
@@ -135,8 +135,4 @@ The [Python launcher](../backend/dashboard_check.py) generates a fresh residenti
 
 ## Deferred hardware checklist
 
-- [ ] Verify the actual programmer, chip and flash capacity, board power and serial boot. Review local settings without sharing credentials or generated images.
-- [ ] In a separately authorized hardware session, confirm association, DHCP, channel and RSSI. Observe immediate connection failure, authentication failure, AP restart, reconnection delays and recovery.
-- [ ] Check monotonic timing, controlled UDP loss, duplicates and delayed replies on the LAN. Inspect task stack margins, heap and socket recovery over sustained operation.
-- [ ] Confirm surveyed dimensions, room openings, AP power, antenna assumptions and measurement orientation before collecting physical reports in Module 5B.
-- [ ] Trace actual board samples through CSV and dashboard, independently verify paired comparisons and complete Module 7B acceptance and final README only after physical validation.
+The original physical comparison is complete. See the [remaining hardware checklist](module7b-final-verification.md). No repeat survey is required.

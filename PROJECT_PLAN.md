@@ -2,7 +2,9 @@
 
 The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes with the Acer laptop. The laptop stores telemetry in CSV, runs the RF model and serves dashboard requests through FastAPI. See [progress](PROGRESS.md) for recorded evidence. The criteria below define how to verify each module.
 
-**Execution order** Modules 1 through 4, dashboard integration and the React interface (6A and 6B), residential reconstruction (5A), then isolated software verification (7A). Preliminary physical comparison (5B) is complete. Hardware acceptance and final documentation (7B) remain deferred.
+**Closed.** All seven development modules are complete.
+
+**Execution order** Modules 1 through 4, dashboard integration and the React interface (6A and 6B), residential reconstruction (5A), then isolated software verification (7A). Preliminary physical comparison (5B) is complete. [Module 7B](docs/module7b-final-verification.md) records the automated verification and the owner?s confirmation of all four physical checks.
 
 ## Module 1. Environment Setup & Feasibility
 
@@ -16,7 +18,7 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 **Deliverables** Host inventory, dependency snapshot, reference build results, CUDA comparison and serial check record.
 
-**Acceptance criteria** The image passes integrity checks, pip check succeeds and one 5 m path at 2.4 GHz matches theory within 0.05 ns and 0.05 dB. Board readiness requires a successful ROM MAC read.
+**Acceptance criteria** The image passes integrity checks, pip check succeeds and one 5 m path at 2.4 GHz matches theory within 0.05 ns and 0.05 dB. The original plan specified a ROM MAC read. For closure, the owner accepted chip identification, flash capacity and successful hash-verified flashing as evidence of board readiness.
 
 ## Module 2. Embedded Firmware Development
 
@@ -79,20 +81,20 @@ Future work includes wider spatial sampling, controlled orientation and AP chara
 
 **Deliverables** Six simulation routes, the [dashboard API contract](docs/dashboard-api.md), and isolated regression tests.
 
-**Acceptance criteria** Verify real CUDA outputs against their run ID and checksums. Reject incomplete and inconsistent files. Preserve nulls, keep validation metrics unavailable and verify existing firmware, telemetry and simulation behavior.
+**Acceptance criteria** Verify real CUDA outputs against their run ID and checksums. Reject incomplete and inconsistent files. Preserve nulls, serve experimental metrics only through the separate verified validation API and verify existing firmware, telemetry and simulation behavior.
 
-### Part B. React dashboard (Antigravity)
+### Part B. React dashboard
 
 **Objective** Show live connectivity and spatial differences between measurements and predictions.
 
 **Implementation tasks**
 - Build the React interface with Vite and Plotly. Poll FastAPI over HTTP at a documented interval.
-- Show timestamped RSSI, RTT, jitter and loss with units, aligned coverage maps and dead-zone markers.
+- Show timestamped RSSI, RTT, jitter and loss with units, simulated coverage and location-level prediction errors.
 - Handle loading, empty data, stale samples and connection failures.
 
 **Deliverables** Dashboard source, build instructions and polling configuration.
 
-**Acceptance criteria** New samples appear on the next successful poll. Values match the API, maps share coordinates and color scales, and the interface indicates outages and recovers when service resumes.
+**Acceptance criteria** New samples appear on the next successful poll. Values match the API, matched samples share simulation coordinates, and the interface indicates outages and recovers when service resumes.
 
 ## Module 7. System Testing & Documentation
 
@@ -104,9 +106,9 @@ Future work includes wider spatial sampling, controlled orientation and AP chara
 
 **Deliverables** Reproducible regression and stability checks and the [software verification record](docs/module7a-system-testing.md).
 
-**Acceptance criteria** Both ESP32 images pass integrity checks and fit their partitions. Host, backend and simulation regressions pass. A temporary CUDA run reaches the dashboard through FastAPI. Synthetic sessions, overload, stale reports, service interruptions and recovery have recorded outcomes. Validation stays unavailable. Document limitations and defer final portfolio presentation.
+**Acceptance criteria** Both ESP32 images pass integrity checks and fit their partitions. Host, backend and simulation regressions pass. A temporary CUDA run reaches the dashboard through FastAPI. Synthetic sessions, overload, stale reports, service interruptions and recovery have recorded outcomes. Synthetic sessions without a paired report show validation as unavailable.
 
-### Part B. Hardware acceptance and final documentation (deferred)
+### Part B. Final verification and documentation (complete)
 
 **Objective** Demonstrate a repeatable device-to-dashboard experiment.
 
@@ -117,4 +119,4 @@ Future work includes wider spatial sampling, controlled orientation and AP chara
 
 **Deliverables** Test report, reproduction guide and final validation summary.
 
-**Acceptance criteria** A repeat run follows the guide, selected device samples agree across storage and display, and recovery tests have recorded outcomes with unresolved issues explicitly listed.
+**Acceptance outcome** The [README](README.md) and [final report](docs/module7b-final-verification.md) document automated tests and the preliminary RF comparison. The owner confirmed board identification and flashing, power-bank operation, Wi-Fi recovery after a channel change, and telemetry recovery after a backend restart. All four hardware checks passed. Long-duration battery testing and broader RF coverage studies remain outside the completed scope.

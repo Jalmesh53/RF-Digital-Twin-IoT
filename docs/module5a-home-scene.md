@@ -1,6 +1,6 @@
 # Module 5A. Residential RF scene reconstruction
 
-This is a first-floor-only reconstruction from approximate dimensions. All outputs are predictions. The ESP32-CAM remains unavailable. No physical comparison or final measurement positions exist.
+This is a first-floor-only reconstruction from approximate dimensions. All outputs are predictions. The [Module 5B comparison](module5b-experimental-validation.md) uses five recorded positions and their matching map cells.
 
 ## Supplied and inferred geometry
 
@@ -104,4 +104,4 @@ Runtime was 6.99 seconds. The highest device-wide nvidia-smi observation was 157
 
 ## Pending confirmation
 
-Verify room offsets and shared walls against a measured sketch, door swings and states, sill heights, furniture clearances, material construction, channel stability and AP placement and power. Receiver locations are simulation probes only. No physical positions have been finalized. Physical acquisition and comparison remain deferred.
+Verify room offsets and shared walls against a measured sketch, door swings and states, sill heights, furniture clearances, material construction, channel stability and AP placement and power. Keep point-solver results distinct from cell predictions used for the recorded comparison.

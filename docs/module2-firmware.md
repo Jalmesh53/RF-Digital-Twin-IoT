@@ -27,7 +27,7 @@ python -m esptool --chip esp32 image_info --version 2 firmware\build\rf_diag.bin
 
 Under **RF diagnostics**, enter the 2.4 GHz network SSID (1–32 bytes), password (up to 64 bytes, empty for open networks), laptop LAN IPv4 address and UDP port (default 5005). The blank configuration builds for inspection and exits at startup. Keep credentials in ignored firmware/sdkconfig. Generated headers, binaries and configuration backups can contain plaintext secrets. Never distribute them with real credentials. The station uses RAM storage. An NVS initialization failure stops startup without erasing stored data.
 
-## Future hardware checks only
+## Programming and on-device checks
 
 Connect the MB programmer using a data cable and close other serial monitors. In the same exported Command Prompt, identify its port and check the chip before writing flash.
 

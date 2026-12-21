@@ -1,6 +1,6 @@
 # Dashboard API contract
 
-Module 6 Part A provides HTTP polling for the future Antigravity frontend. The API keeps simulated predictions, live device reports and recorded measurements separate. Module 5A adds the approximate residential scene. Physical comparison remains deferred. No endpoint supplies physical validation metrics.
+The React dashboard polls separate simulation, telemetry, recording and experimental validation resources.
 
 ## Start and connect
 
@@ -13,6 +13,10 @@ Run from the project root in PowerShell with the existing virtual environment.
 Use one worker. The API listens at http://127.0.0.1:8000/api and exposes [Swagger UI](http://127.0.0.1:8000/docs) and [OpenAPI](http://127.0.0.1:8000/openapi.json). The collector binds UDP port 5005 by default. See [backend setup](module3-backend.md) for environment variables. No connected ESP32 or running CUDA process is required to serve completed simulation files. CORS accepts http://localhost:5173 and http://127.0.0.1:5173. Keep this unauthenticated service on a trusted network.
 
 All paths below include /api. Use GET unless specified. Responses are JSON with HTTP 200 except for CSV downloads, session creation and errors. Send JSON bodies with Content-Type application/json. Omitted query parameters use defaults. Numeric zero is valid. Preserve JSON null and empty CSV cells as unavailable.
+
+## Experimental validation
+
+GET /api/validation/status returns state and, when ready, run ID and metrics. GET /api/validation/results includes the verified per-location report. Both accept an optional run_id. A different active run or changed CSV yields a stale state. Missing, invalid and simulation_unavailable states also withhold metrics. These states use HTTP 200. See [the pairing rules](module5b-experimental-validation.md). The simulation endpoints retain their null validation_metrics field.
 
 ## Simulation polling
 

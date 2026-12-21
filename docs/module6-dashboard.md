@@ -16,21 +16,21 @@ Use one worker. No connected ESP32-CAM or running CUDA process is required to se
 
 ### 2. Install Dashboard Dependencies and Start Vite
 
-From `dashboard/`:
+From the repository root:
 
 ```powershell
 cd dashboard
-npm install
-npm run dev
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1
 ```
 
-The development server listens at `http://localhost:5173`.
+The development server listens at `http://127.0.0.1:5173`.
 
-### 3. Production Build
+### 3. Production Build from the repository root
 
 ```powershell
 cd dashboard
-npm run build
+npm.cmd run build
 ```
 
 Build output is written to `dashboard/dist/`.
@@ -62,7 +62,7 @@ dashboard/src/
 │   ├── PropagationAnalysisPage.jsx # 3D/2D ray trajectories, mechanism filters, solver comparison table
 │   ├── LiveTelemetryPage.jsx       # Device selector, reachability vs. Wi-Fi state, 4 time-series plots
 │   ├── MeasurementsPage.jsx        # Session start/stop, floor-plan coordinate picker, CSV export
-│   ├── ExperimentalValidationPage.jsx # Reserved Module 5 empty state (validation_metrics = null)
+│   ├── ExperimentalValidationPage.jsx # Verified location statistics, comparison and error charts
 │   └── ConfigurationPage.jsx       # Read-only manifest, materials, solver options, GPU & convergence stats
 └── App.jsx                         # Hash-routed shell connecting polling hooks to all 7 pages
 ```
@@ -82,9 +82,13 @@ dashboard/src/
 - **Null vs. Zero Preservation**:
   - Unobstructed `0` dB or `0` ms values are displayed numerically; `null` values (such as masked obstacle cells or unavailable RTT/jitter) are preserved as `—` / `null` and rendered as transparent gaps in Plotly heatmaps.
 
-## Refinements & Verification
+## Experimental validation
 
-- **Overview**: Improved secondary/muted text contrast (`#b8c2d1` / `#8b97ab`), constrained coverage preview height (`clamp(310px, 44vh, 410px)`), renamed GPU memory label to `Observed GPU Memory Peak`, replaced raw `validation_metrics: null` with `Awaiting physical measurements`, and clarified that weak coverage percentage uses valid coverage cells as its denominator.
+The validation page requests /api/validation/results for the active run on simulation refresh. It hides the charts when results are missing, stale or inconsistent. See [Module 5B](module5b-experimental-validation.md).
+
+## Refinements and historical demo verification
+
+- **Overview**: Improved secondary/muted text contrast (`#b8c2d1` / `#8b97ab`), constrained coverage preview height (`clamp(310px, 44vh, 410px)`), renamed GPU memory label to `Observed GPU Memory Peak`, directed readers to Experimental Validation for current results, and clarified that weak coverage percentage uses valid coverage cells as its denominator.
 - **RF Coverage**: Added `constrain: 'domain'` with equal aspect scaling (`scaleanchor: 'x', scaleratio: 1`) and responsive height (`clamp(380px, calc(100vh - 235px), 580px)`), added dark-backed Plotly annotations for TX and R1–R3 labels, removed redundant Plotly modebar zoom/pan/reset buttons, and refined the selected-cell outline.
 - **Propagation Analysis**: Tuned initial 3D camera framing (`eye: { x: 1.38, y: -1.48, z: 0.92 }`), highlighted the selected ray while dimming unselected rays, added a doorway frame in 3D, and computed total ray path length (sum of Euclidean distances between consecutive `vertices_m` points) in both the Ray Inspector and Strongest Paths table.
-- **Verified**: `npm run build` (`dist/index.html`, `dist/assets/index-DcXqsIfk.css`, `dist/assets/index-soo-NQho.js` in `22.91 s`), live `GET http://localhost:5173/` (`200`), `GET /api/simulation/*` (`ready`, `run_id=47e449a86e8c488490f311ffa4398763`, `768` cells with `24` nulls, `101` paths including `25` mixed reflection+refraction paths, `99,099`-byte CSV export), and measurement session start/position/stop (`0` rows in `data/measured.csv`).
+- **Verified**: `npm run build` (`dist/index.html`, `dist/assets/index-DcXqsIfk.css`, `dist/assets/index-soo-NQho.js` in `22.91 s`), live `GET http://127.0.0.1:5173/` (`200`), `GET /api/simulation/*` (`ready`, `run_id=47e449a86e8c488490f311ffa4398763`, `768` cells with `24` nulls, `101` paths including `25` mixed reflection+refraction paths, `99,099`-byte CSV export), and measurement session start/position/stop (`0` rows in `data/measured.csv`).

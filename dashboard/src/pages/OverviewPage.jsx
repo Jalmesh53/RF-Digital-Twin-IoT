@@ -147,10 +147,10 @@ export function OverviewPage({
         <div className={styles.stateCard}>
           <div className={styles.stateHeader}>
             <span className={styles.stateTitle}>Experimental Validation</span>
-            <StatusBadge status="neutral" label="PENDING MODULE 5" />
+            <StatusBadge status="neutral" label="MODULE 5B" />
           </div>
           <div className={styles.stateMeta}>
-            Status: <span className="mono">Awaiting physical measurements</span>
+            Results: <span className="mono">See Experimental Validation</span>
           </div>
         </div>
       </div>
@@ -301,7 +301,7 @@ export function OverviewPage({
               </div>
               <div className={styles.summaryRow}>
                 <span className={styles.summaryKey}>Experimental Validation</span>
-                <span>Awaiting physical measurements</span>
+                <span>See validation page</span>
               </div>
             </div>
           </Panel>

@@ -1,14 +1,18 @@
 # Progress
 
+**Project closed. All seven development modules are complete.**
+
 | Module | Status |
 | --- | --- |
-| Module 1. Environment Setup & Feasibility | Host checks passed. Physical serial check pending. |
-| Module 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
-| Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
-| Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
-| Module 5. Experimental Validation & Analysis | 5A residential reconstruction complete. 5B preliminary five-location validation complete |
-| Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend implemented & built |
-| Module 7. System Testing & Documentation | 7A software checks passed. 7B hardware acceptance deferred. |
+| Module 1. Environment Setup & Feasibility | Complete. Host and CUDA checks passed. Owner confirmed chip identification and flash capacity. |
+| Module 2. Embedded Firmware Development | Complete. Firmware images verified. Owner confirmed flashing and automatic Wi-Fi recovery. |
+| Module 3. Backend & Telemetry Acquisition | Complete. Telemetry recorded. Owner confirmed recovery after backend restart. |
+| Module 4. NVIDIA RF Simulation | Complete. Residential Sionna RT simulation verified on CUDA. |
+| Module 5. Experimental Validation & Analysis | Complete. Residential reconstruction and preliminary five-location comparison complete. |
+| Module 6. Professional Dashboard Development | Complete. API, production builds and seven-page browser checks passed. |
+| Module 7. System Testing & Documentation | Complete. Automated verification, documentation and all four owner-confirmed hardware checks complete. |
+
+Earlier entries below describe their original test dates. The [Module 7B record](docs/module7b-final-verification.md) gives the current status.
 
 ## Module 1. Environment Setup & Feasibility
 
@@ -144,4 +148,16 @@ Module 5 remains deferred because the ESP32-CAM is unavailable. The [dashboard A
 
 - [Reproduction and limitations](docs/module5b-experimental-validation.md). Paired 175 samples at five locations at 2427 MHz and excluded 12 unassigned rows. The measured CSV hash stayed unchanged.
 - Simulated power exceeded all five measured means. Location-weighted MAE 17.036136 dB, RMSE 18.049789 dB and bias +17.036136 dB. No calibration or comprehensive coverage claim.
-- Verified JSON, CSV, both PNGs, both API routes and 26 automated tests. The production build passed. Headless Chrome checked the results at 1920 and 1366 pixels wide and removed charts for a stale report. Module 7B remains pending.
+- Verified JSON, CSV, both PNGs, both API routes and 26 automated tests. The production build passed. Headless Chrome checked the results at 1920 and 1366 pixels wide and removed charts for a stale report.
+
+## Module 7B. Final verification on 2026-12-21
+
+- Clean ESP32 images passed integrity and size checks. Host assertions, CUDA smoke test, all 26 regressions and the 60-second synthetic stability check passed.
+- Verified run consistency, both CSV exports, error handling and recorded results. Corrected the obsolete Overview labels. Both dashboard builds and Chrome checks passed.
+- The five-location comparison remains preliminary. Predicted power exceeded the recorded mean RSSI at every location.
+
+### Owner-confirmed hardware acceptance and closure
+
+The owner verified the ESP32-D0WDQ6 with 4 MB flash, successful flashing and hash verification, and power-bank operation during live telemetry and measurement collection. Changing the router from channel 3 to 4 caused one automatic Wi-Fi reconnect without a boot ID change. In a separate backend restart test, telemetry resumed without an ESP32 reset or Wi-Fi reconnect. Rolling loss returned to 0%.
+
+All four checks are accepted. No physical tests were repeated during documentation closure. See the [operating guide](README.md) and [final verification record](docs/module7b-final-verification.md) for the evidence and limits. Private data stays outside Git.

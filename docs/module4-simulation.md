@@ -62,6 +62,6 @@ Run 36817215efec4e27bc113cc80f724a3b used Python 3.13.7 and an RTX 2050 with 4 G
 | 2 | 6.625, 4.125 | 30 | -39.237 | -39.178 | -0.059 |
 | 3 | 7.125, 1.375 | 14 | -49.497 | -50.091 | +0.594 |
 
-## Physical work deferred
+## Scope of the demonstration
 
-Before any comparison, survey the room geometry, reference axes, materials and AP location. Confirm the actual channel, power, antenna assumptions, board height and orientation. Repeat convergence checks on the replacement scene. Real hardware acquisition and evaluation of prediction accuracy remain pending.
+The demo uses a different scene and channel. Use the [residential configuration](module5a-home-scene.md) for the [recorded comparison](module5b-experimental-validation.md). Running the demo replaces the active simulation and makes a residential report stale.
