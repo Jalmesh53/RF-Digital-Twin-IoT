@@ -6,7 +6,7 @@
 | Module 2. Embedded Firmware Development | Software built and image verified. Hardware validation pending. |
 | Module 3. Backend & Telemetry Acquisition | Software verified on loopback. Physical integration pending. |
 | Module 4. NVIDIA RF Simulation | CUDA demonstration complete. Physical comparison deferred. |
-| Module 5. Experimental Validation & Analysis | 5A residential reconstruction complete. 5B physical validation deferred |
+| Module 5. Experimental Validation & Analysis | 5A residential reconstruction complete. 5B preliminary five-location validation complete |
 | Module 6. Professional Dashboard Development | Part A verified before Module 5. Part B frontend implemented & built |
 | Module 7. System Testing & Documentation | 7A software checks passed. 7B hardware acceptance deferred. |
 
@@ -139,3 +139,9 @@ Module 5 remains deferred because the ESP32-CAM is unavailable. The [dashboard A
 - Isolated synthetic loopback ran 60.017 s with 600 echoes, 530 reports saved and exported, zero unexpected errors or drops and stale-to-reachable recovery. Combined server and test resident memory moved from 53.65 to 58.99 MiB.
 - The production dashboard built successfully with a large-chunk advisory. Headless Chrome verified seven pages at 1920 by 1080 and 1366 by 768 against a fresh temporary CUDA run. Both CSV downloads, session controls, empty physical validation, API outage and recovery passed with zero final page errors.
 - No board was accessed and no physical dataset was created. Modules 5B and 7B remain deferred.
+
+## Module 5B ? Experimental validation
+
+- [Reproduction and limitations](docs/module5b-experimental-validation.md). Paired 175 samples at five locations at 2427 MHz and excluded 12 unassigned rows. The measured CSV hash stayed unchanged.
+- Simulated power exceeded all five measured means. Location-weighted MAE 17.036136 dB, RMSE 18.049789 dB and bias +17.036136 dB. No calibration or comprehensive coverage claim.
+- Verified JSON, CSV, both PNGs, both API routes and 26 automated tests. The production build passed. Headless Chrome checked the results at 1920 and 1366 pixels wide and removed charts for a stale report. Module 7B remains pending.

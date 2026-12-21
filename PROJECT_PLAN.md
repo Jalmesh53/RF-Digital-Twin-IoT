@@ -2,7 +2,7 @@
 
 The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes with the Acer laptop. The laptop stores telemetry in CSV, runs the RF model and serves dashboard requests through FastAPI. See [progress](PROGRESS.md) for recorded evidence. The criteria below define how to verify each module.
 
-**Execution order** Modules 1 through 4, dashboard integration and the React interface (6A and 6B), residential reconstruction (5A), then isolated software verification (7A). Physical measurements and comparison (5B) and hardware acceptance and final documentation (7B) remain deferred. Keep physical validation metrics unavailable until a valid paired dataset exists.
+**Execution order** Modules 1 through 4, dashboard integration and the React interface (6A and 6B), residential reconstruction (5A), then isolated software verification (7A). Preliminary physical comparison (5B) is complete. Hardware acceptance and final documentation (7B) remain deferred.
 
 ## Module 1. Environment Setup & Feasibility
 
@@ -63,18 +63,11 @@ The AI-Thinker ESP32-CAM measures Wi-Fi signal strength and exchanges UDP probes
 
 Reconstruct the [approximate first-floor geometry](docs/module5a-home-scene.md), verify indoor masks and run CUDA at the reported channel. Document inferred dimensions and sampling sensitivity separately from experimental evidence.
 
-### Part B. Physical comparison (deferred)
+### Part B. Physical comparison (preliminary validation complete)
 
-**Objective** Quantify agreement between predicted and measured coverage.
+[Module 5B](docs/module5b-experimental-validation.md) pairs recorded RSSI with matching residential grid cells and frequency. Verified per-location statistics, equally weighted MAE, RMSE and signed bias, local exports, plots and dashboard run consistency. The five locations show systematic overprediction in this sample.
 
-**Implementation tasks**
-- Repeat measurements at fixed coordinates with recorded orientation, height, channel and access point settings.
-- Pair predictions with mean measured RSSI by position. Compute signed errors and mean absolute error in dB.
-- Define a dead-zone threshold in dBm and compare classifications. Analyze empirical UDP RTT, jitter and loss separately from RF propagation delay.
-
-**Deliverables** Measurement protocol, paired CSV data, error summary and dead-zone comparison.
-
-**Acceptance criteria** Recompute reported errors from the paired rows, account for missing positions and identify disagreements using the same threshold for both maps.
+Future work includes wider spatial sampling, controlled orientation and AP characterization, shared-threshold dead-zone comparisons and separate analysis of UDP RTT, jitter and loss.
 
 ## Module 6. Professional Dashboard Development
 
