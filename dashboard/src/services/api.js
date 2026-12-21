@@ -174,3 +174,4 @@ function triggerBlobDownload(blob, filename) {
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
+export const getValidation = (run_id, signal) => request(withQuery("/validation/results", { run_id }), { signal });

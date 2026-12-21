@@ -16,19 +16,10 @@
   gap: 12px;
 }
 
-.placeholderBox {
-  min-height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 20px;
-  border: 1px dashed var(--border-default);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
+.scroll { overflow-x: auto; }
+.scroll table { width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.scroll :is(th, td) { text-align: right; padding: 6px; border-bottom: 1px solid var(--border-default); }
+.scroll :is(th, td):first-child { text-align: left; }
 
 @media (max-width: 1000px) {
   .kpiGrid {

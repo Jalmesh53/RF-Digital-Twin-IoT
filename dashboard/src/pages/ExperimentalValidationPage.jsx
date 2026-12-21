@@ -1,87 +1,77 @@
+import { useEffect, useState } from 'react';
 import { MetricCard } from '../components/MetricCard';
 import { Panel } from '../components/Panel';
+import { PlotlyChart } from '../components/PlotlyChart';
 import { StateBanner } from '../components/StateBanner';
-import { StatusBadge } from '../components/StatusBadge';
+import { getValidation } from '../services/api';
 import styles from './ExperimentalValidationPage.module.css';
 
-export function ExperimentalValidationPage({ simulation }) {
-  const { status } = simulation;
-  const validationMetrics = status?.validation_metrics ?? null;
+const fmt = value => value == null ? '—' : value.toFixed(2);
+const signed = value => (value > 0 ? '+' : '') + fmt(value);
 
+export function ExperimentalValidationPage({ simulation }) {
+  const { runId, error, lastSyncUtc } = simulation;
+  const [report, setReport] = useState(null);
+  useEffect(() => {
+    if (!runId || error) {
+      setReport(null);
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    getValidation(runId, signal)
+      .then(data => { if (!signal.aborted) setReport(data); })
+      .catch(() => { if (!signal.aborted) setReport({ state: 'offline' }); });
+    return () => controller.abort();
+  }, [runId, error, lastSyncUtc]);
+
+  if (error || !runId || report?.state !== 'ready' || report.simulation_run_id !== runId) {
+    const reason = error || !runId ? 'Simulation unavailable' :
+      report?.state === 'ready' ? 'Simulation changed' : report?.state ?? 'Checking results';
+    return <StateBanner variant="info" title="Experimental Validation Unavailable"
+      message={`${reason}. Results require a matching simulation and measurement file. Run python -m simulation.validate after updating either file.`} />;
+  }
+
+  const { metrics, locations, valid_rows, raw_rows, excluded, frequency_mhz } = report;
+  const names = locations.map(row => row.position_id);
+  const series = key => locations.map(row => row[key]);
+  const axis = { tickangle: -25, automargin: true };
   return (
     <div className={styles.page}>
-      <StateBanner
-        variant="info"
-        title="Experimental Validation Unavailable — Module 5B Deferred"
-        message={`Backend reports validation_metrics: ${String(validationMetrics)}. Experimental validation requires physical ESP32-CAM measurements paired with simulated predictions at surveyed coordinates. PointSolver vs. RadioMapSolver deltas are numerical solver comparisons and are not used as experimental accuracy metrics.`}
-      />
-
-      {/* Reserved KPI Summary */}
+      <StateBanner variant="info" title={`Preliminary validation · ${locations.length} locations · ${frequency_mhz} MHz`}
+        message="Repeated samples at a few fixed locations cannot verify whole-home coverage. Device RSSI, antenna orientation and approximate building materials may affect agreement. No calibration was applied." />
       <div className={styles.kpiGrid}>
-        <MetricCard
-          label="Mean Absolute Error (MAE)"
-          value="—"
-          subtext="Pending Module 5B paired dataset"
-        />
-        <MetricCard
-          label="Root Mean Square Error (RMSE)"
-          value="—"
-          subtext="Pending Module 5B paired dataset"
-        />
-        <MetricCard
-          label="Paired Positions"
-          value="0"
-          subtext="No physical ESP32 measurements"
-        />
-        <MetricCard
-          label="Dead-Zone Agreement"
-          value="—"
-          subtext="Requires shared dBm threshold"
-        />
+        <MetricCard label="Mean absolute error" value={fmt(metrics.mae_db)} subtext="MAE · dB per location" />
+        <MetricCard label="Root mean square error" value={fmt(metrics.rmse_db)} subtext="RMSE · dB across locations" />
+        <MetricCard label="Mean bias" value={signed(metrics.mean_bias_db)} subtext="dB · positive means overprediction" />
+        <MetricCard label="Matched samples" value={`${valid_rows} / ${raw_rows}`}
+          subtext={Object.entries(excluded).map(([key, n]) => n + ' ' + key.replaceAll('_', ' ')).join(' · ') || 'All rows matched'} />
       </div>
-
-      {/* Reserved Sections */}
       <div className={styles.grid}>
-        <Panel
-          title="Measured vs. Predicted Received Power"
-          subtitle="Reserved for Module 5B"
-          actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
-        >
-          <div className={styles.placeholderBox}>
-            Scatter and parity plot comparing mean measured ESP32 RSSI (dBm) against Sionna RT predicted received power (dBm) per surveyed coordinate.
-          </div>
+        <Panel title="Received power" subtitle="Measured mean ± one sample standard deviation">
+          <PlotlyChart style={{ height: 290 }} layout={{ xaxis: axis, yaxis: { title: { text: 'Power (dBm)' } }, legend: { orientation: 'h', y: 1.2 } }}
+            data={[
+              { x: names, y: series('mean_rssi_dbm'), name: 'Measured', mode: 'markers', marker: { size: 9, color: '#46c5ee' },
+                error_y: { type: 'data', array: series('sample_std_db'), visible: true } },
+              { x: names, y: series('predicted_rx_power_dbm'), name: 'Simulated', mode: 'markers', marker: { size: 9, symbol: 'diamond', color: '#ffb454' } },
+            ]} />
         </Panel>
-
-        <Panel
-          title="Measured & Predicted Coverage Comparison"
-          subtitle="Reserved for Module 5B"
-          actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
-        >
-          <div className={styles.placeholderBox}>
-            Spatial dead-zone classification comparison between measured ESP32-CAM locations and the simulated radio map under identical dBm thresholds.
-          </div>
-        </Panel>
-
-        <Panel
-          title="Position-Wise Prediction Errors"
-          subtitle="Reserved for Module 5B"
-          actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
-        >
-          <div className={styles.placeholderBox}>
-            Signed error (measured minus predicted, dB), sample count, orientation, and height breakdown for each surveyed position_id.
-          </div>
-        </Panel>
-
-        <Panel
-          title="Calibration & Held-Out Validation Results"
-          subtitle="Reserved for Module 5B"
-          actions={<StatusBadge status="neutral" label="Awaiting Physical Data" />}
-        >
-          <div className={styles.placeholderBox}>
-            Material parameter calibration notes and held-out validation MAE / RMSE after physical room survey and AP characterization.
-          </div>
+        <Panel title="Signed prediction error" subtitle="Simulated power minus measured mean RSSI">
+          <PlotlyChart style={{ height: 290 }} layout={{ xaxis: axis, yaxis: { title: { text: 'Error (dB)' }, rangemode: 'tozero' } }}
+            data={[{ type: 'bar', x: names, y: series('error_db'), marker: { color: '#ffb454' }, name: 'Error' }]} />
         </Panel>
       </div>
+      <Panel title="Location statistics" subtitle="Each location contributes equally to the summary metrics. Power in dBm, standard deviation and error in dB.">
+        <div className={styles.scroll}>
+          <table><thead><tr>{['Location', 'Samples', 'Mean', 'Min', 'Max', 'Std dev', 'Simulated', 'Error'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+            <tbody>{locations.map(row => <tr key={row.position_id}>
+              <td>{row.position_id}</td><td>{row.sample_count}</td>
+              <td>{fmt(row.mean_rssi_dbm)}</td><td>{fmt(row.min_rssi_dbm)}</td><td>{fmt(row.max_rssi_dbm)}</td>
+              <td>{fmt(row.sample_std_db)}</td><td>{fmt(row.predicted_rx_power_dbm)}</td><td>{signed(row.error_db)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </Panel>
     </div>
   );
 }

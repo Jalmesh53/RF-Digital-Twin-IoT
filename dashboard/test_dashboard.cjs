@@ -99,7 +99,7 @@ async function check() {
   const pages = {
     overview: 'RF Coverage Preview', coverage: 'Spatial Coverage', propagation: 'Ray Inspector',
     telemetry: 'Live Telemetry', measurements: 'Position Assignment',
-    validation: 'validation_metrics: null', configuration: 'Scene & Radio Parameters',
+    validation: 'Experimental Validation Unavailable', configuration: 'Scene & Radio Parameters',
   }
   const plot = "document.querySelector('.js-plotly-plot')"
   for (const [width, height] of [[1920, 1080], [1366, 768]]) {
